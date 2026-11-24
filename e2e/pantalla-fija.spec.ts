@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { abrirPredefinida, entrenar, irA, nombreUnico, registrar, serieEntrenando } from "./cuentas";
+import { abrirPredefinida, entrenar, irA, nombreUnico, registrar, serieEntrenando, volverALaSerie } from "./cuentas";
 
 /*
  * Fase 9e2. En un iPhone con iOS 26, al deslizar, la barra de pestañas se quedaba a media pantalla:
@@ -155,7 +155,8 @@ test("al entrenar, el botón fijo y el aviso siguen abajo al deslizar, con tecla
   await page.getByRole("link", { name: "Empezar entrenamiento" }).click();
   // La rutina también tiene botón fijo: esperar a estar ya entrenando antes de medir
   await expect(page.getByRole("button", { name: "Hecha · empezar descanso" })).toBeVisible();
-  const fijo = page.locator(".boton-fijo");
+  // Tras «Hecha» el botón fijo es el del reloj grande (9i3); el de la serie queda oculto
+  const fijo = page.locator(".boton-fijo:visible");
   await pegadoAbajo(fijo, ALTO, "el botón fijo");
 
   // Escribir en un campo (en el iPhone abre el teclado) y salir: el botón vuelve a su sitio
@@ -183,6 +184,7 @@ test("al entrenar, el botón fijo y el aviso siguen abajo al deslizar, con tecla
 
   // Lo último del ejercicio queda por encima del botón fijo
   await page.setViewportSize({ width: 390, height: ALTO });
+  await volverALaSerie(page);
   await finalVisible(page, page.getByRole("link", { name: "Ver historial" }), fijo, "«Ver historial»");
 });
 

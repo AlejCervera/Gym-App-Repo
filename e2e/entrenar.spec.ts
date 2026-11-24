@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { irA, listaEntreno, nombreUnico, registrar } from "./cuentas";
+import { irA, listaEntreno, nombreUnico, registrar, volverALaSerie } from "./cuentas";
 
 test.beforeEach(async ({ page }) => {
   await registrar(page, nombreUnico("entr"));
@@ -28,11 +28,13 @@ test("desde «Pecho» registrar press de banca y verlo en su historial", async (
 
   await guardar(paso, "80", "8");
   await expect(hechas(paso)).toHaveText(["Serie 1 · 80 kg × 8"]);
+  await volverALaSerie(page);
 
   // La siguiente serie viene rellena con la anterior
   await expect(paso.getByLabel("Peso (kg)")).toHaveValue("80");
   await guardar(paso, "80", "7");
   await expect(hechas(paso)).toHaveCount(2);
+  await volverALaSerie(page);
 
   await paso.getByRole("link", { name: "Ver historial" }).click();
   await expect(page.getByRole("heading", { name: "Historial: Press de banca" })).toBeVisible();
@@ -54,6 +56,8 @@ test("pasar al siguiente, recargar a mitad y terminar con el resumen", async ({ 
 
   await page.reload();
   await expect(aperturas).toBeVisible();
+  // Al recargar a mitad del descanso vuelve el reloj grande
+  await volverALaSerie(page);
   await expect(await listaEntreno(page)).toContainText(
     "Press de banca 1/3",
   );
@@ -91,9 +95,13 @@ test("entrenar «Pecho» entero solo con los botones − / +, sin teclado", asyn
   for (let i = 1; i <= 3; i++) {
     await hecha(banca).click();
     await expect(hechas(banca)).toHaveCount(i);
+    if (i < 3) await volverALaSerie(page);
   }
   await expect(page.getByText("Serie guardada: 10 kg × 8")).toBeVisible();
-  await page.getByRole("link", { name: "Siguiente ejercicio" }).click();
+  // Desde el reloj grande, al siguiente ejercicio (el descanso sigue)
+  const descanso = page.getByRole("region", { name: "Descanso" });
+  await expect(descanso.getByLabel("Lo que viene")).toContainText("Siguiente ejercicioAperturas con mancuernas");
+  await descanso.getByRole("button", { name: "Ir a Aperturas con mancuernas" }).click();
 
   const aperturas = page.getByRole("article", { name: "Aperturas con mancuernas" });
   await sumar(aperturas, 2);
@@ -101,13 +109,15 @@ test("entrenar «Pecho» entero solo con los botones − / +, sin teclado", asyn
   for (let i = 1; i <= 3; i++) {
     await hecha(aperturas).click();
     await expect(hechas(aperturas)).toHaveCount(i);
+    if (i < 3) await volverALaSerie(page);
   }
   await expect(hechas(aperturas)).toHaveText([
     "Serie 1 · 5 kg × 9",
     "Serie 2 · 5 kg × 9",
     "Serie 3 · 5 kg × 9",
   ]);
-  await page.getByRole("link", { name: "Terminar entreno" }).click();
+  await expect(descanso).toContainText("Era la última serie.");
+  await descanso.getByRole("button", { name: "Terminar entreno" }).click();
 
   const resumen = page.getByRole("article", { name: "Resumen del entrenamiento" });
   await expect(resumen.getByRole("heading", { name: "¡Entreno hecho!" })).toBeVisible();

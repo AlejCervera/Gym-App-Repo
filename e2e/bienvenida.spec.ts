@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, entrenar, irA, nombreUnico, registrarSinSaltar, salir } from "./cuentas";
+import { entrar, entrenar, irA, nombreUnico, registrarSinSaltar, salir, volverALaSerie } from "./cuentas";
 
 // Fase 9f: primeros pasos para cuentas nuevas y repetir la última vez serie a serie.
 
@@ -90,6 +90,7 @@ test("al volver a entrenar, cada serie propone la misma serie de la última vez"
   await expect(peso).toHaveValue("80"); // la serie 1 de la última vez, no la última
   await expect(reps).toHaveValue("8");
   await page.getByRole("button", { name: "Hecha · empezar descanso" }).click();
+  await volverALaSerie(page);
   await expect(peso).toHaveValue("77,5"); // y ahora la serie 2 de entonces
   await expect(reps).toHaveValue("6");
 });

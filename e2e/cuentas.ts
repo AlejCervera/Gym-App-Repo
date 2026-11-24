@@ -117,6 +117,13 @@ export async function listaEntreno(page: Page) {
   return page.getByRole("list", { name: "Ejercicios del entrenamiento" });
 }
 
+/** Tras «Hecha» sale el reloj grande (Fase 9i3): volver a los números de la serie sin parar el descanso. */
+export async function volverALaSerie(page: Page) {
+  const descanso = page.getByRole("region", { name: "Descanso" });
+  await descanso.getByRole("button", { name: /^Preparar la serie/ }).click();
+  await expect(descanso).toHaveCount(0);
+}
+
 /** Durante un entrenamiento: va al ejercicio y guarda una serie con «Hecha». */
 export async function serieEntrenando(page: Page, ejercicio: string, peso: string, reps: string) {
   await (await listaEntreno(page)).getByRole("link", { name: ejercicio, exact: true }).click();

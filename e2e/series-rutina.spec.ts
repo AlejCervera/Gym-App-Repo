@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { editarRutina, irA, listaEntreno, nombreUnico, registrar } from "./cuentas";
+import { editarRutina, irA, listaEntreno, nombreUnico, registrar, volverALaSerie } from "./cuentas";
 
 test.beforeEach(async ({ page }) => {
   await registrar(page, nombreUnico("plan"));
@@ -35,16 +35,17 @@ test("4 × 8-10 en press de banca se guarda, sigue tras recargar y se completa a
   await page.getByRole("link", { name: "Empezar entrenamiento" }).click();
   const paso = page.getByRole("article", { name: "Press de banca" });
   await expect(paso).toContainText("Objetivo: 4 × 8-10");
-  for (const reps of ["10", "9", "8", "8"]) {
+  for (const [i, reps] of ["10", "9", "8", "8"].entries()) {
     await paso.getByLabel("Peso (kg)").fill("70");
     await paso.getByLabel("Repeticiones").fill(reps);
     await paso.getByRole("button", { name: "Hecha · empezar descanso" }).click();
+    await expect(hechas(paso)).toHaveCount(i + 1);
+    if (i < 3) await volverALaSerie(page);
   }
-  await expect(hechas(paso)).toHaveCount(4);
+  const lista = await listaEntreno(page);
+  await expect(lista).toContainText("Press de banca 4/4 ✓");
+  await lista.getByRole("link", { name: "Press de banca", exact: true }).click(); // pliega el reloj grande
   await expect(paso.getByText("¡Ejercicio completado!")).toBeVisible();
-  await expect(await listaEntreno(page)).toContainText(
-    "Press de banca 4/4 ✓",
-  );
 });
 
 test("añadir una serie durante el entrenamiento y guardarla en la rutina al terminar", async ({ page }) => {

@@ -447,6 +447,26 @@ Detalles: la rutina pedida con fecha (`GET /rutinas/{id}?fecha=`) trae las susti
 
 **Hecho cuando:** las cinco cosas funcionan en el iPhone con la IA real y todas las pruebas pasan en verde.
 
+## Fase 9i3 · Descanso protagonista
+
+**Objetivo:** que el descanso se vea bien al entrenar (antes era un anillo de 52 px en la esquina).
+
+**Tareas:**
+- [x] Tras «Hecha», la pantalla pasa al modo descanso: reloj grande (220 px) con «de 1:30», −15 s · Saltar · +15 s en grande y «lo que viene» (siguiente serie con los valores de la última vez, el siguiente ejercicio o «Era la última serie»).
+- [x] Botón fijo «Preparar la serie N» / «Ir a …» / «Terminar entreno»: vuelve a los números sin parar el descanso; el anillo pequeño de la cabecera lo reabre. Elegir un ejercicio en la lista también lo pliega.
+- [x] Al llegar a 0: el anillo late, suena y vibra como siempre, dice «¡A por la serie N!» y vuelve solo a la serie a los 3 s.
+- [x] «Más ajustes del descanso» abre la hoja de siempre (pausa, descanso del ejercicio). Al recargar a mitad de un descanso, sale el reloj grande.
+- [x] El paso sigue montado mientras tanto (oculto salvo los puntos de las series de hoy, con la recién hecha marcada): no se pierde el aviso «Deshacer».
+- [x] Arreglo: al llegar al resumen se quita el descanso pendiente (antes seguía guardado y el siguiente entreno habría empezado con el reloj grande).
+
+**Pruebas:**
+- Unitarias de «lo que viene» (otra serie, siguiente ejercicio saltando los completos, fin) y de su texto.
+- Web: reloj grande tras «Hecha» con lo que viene, −15 / +15, «Saltar», «Preparar la serie» y reabrir con el anillo pequeño, «Más ajustes», vuelta sola a los 3 s al llegar a 0, última serie, elegir en la lista lo pliega.
+- Web: al terminar el entreno no queda descanso guardado (prueba que reproducía el fallo).
+- E2E: cronómetro rehecho para el reloj grande (ajustes y pausa, vuelta sola a la serie, −15 / +15, «Preparar» y reabrir, «Saltar»); recorrido completo desde el reloj grande hasta «Terminar entreno»; batería completa en verde (botones ≥ 44 px, sin scroll lateral) y capturas antes y después.
+
+**Hecho cuando:** el descanso se ve de un vistazo en el iPhone, con todas las pruebas en verde.
+
 ## Fase 9h · Peso corporal y exportar datos
 
 **Objetivo:** seguir el peso corporal y poder llevarte tus datos.

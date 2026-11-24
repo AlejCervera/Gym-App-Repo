@@ -21,6 +21,7 @@ import {
   iniciar,
   leerCronometro,
   leerDuracion,
+  restante,
   type Cronometro,
 } from "./cronometro";
 import { CronometroPanel } from "./CronometroPanel";
@@ -30,6 +31,9 @@ import { PasoEjercicio } from "./PasoEjercicio";
 import { pareja, trasGuardar } from "./superserie";
 import { contarHoy } from "./progreso";
 import { RelojDescanso } from "./RelojDescanso";
+import { DescansoGrande } from "./DescansoGrande";
+import { queViene } from "./descanso";
+import { valoresIniciales } from "./progreso";
 import { ResumenEntreno } from "./ResumenEntreno";
 import { TiempoEntreno } from "./TiempoEntreno";
 
@@ -50,6 +54,12 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
   // Igual con la hoja del descanso
   const [descansoEnPaso, setDescansoEnPaso] = useState<number | "fin" | null>(null);
   const descansoAbierto = descansoEnPaso === paso;
+  // Descanso protagonista (9i3): el reloj grande, en el paso donde empezó (o al recargar a mitad)
+  const [grandeEnPaso, setGrandeEnPaso] = useState<number | "fin" | null>(() => {
+    const c = leerCronometro();
+    return c && restante(c, Date.now()) > 0 ? paso : null;
+  });
+  const cerrarGrande = useCallback(() => setGrandeEnPaso(null), []);
   const hoy = useMemo(() => hoyISO(), []);
   // Inicio del entreno de hoy: con la primera serie guardada (no al abrir la pantalla)
   const [inicio, setInicio] = useState<number | null>(() => leerInicio(rutinaId, hoy));
@@ -76,6 +86,12 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
   // Descanso: se recuerda para no perderlo al recargar; arranca solo al guardar una serie.
   const [cronometro, setCronometro] = useState<Cronometro | null>(() => leerCronometro());
   useMantenerPantalla();
+  // Al llegar al resumen el entreno ha terminado: sin descanso pendiente para el próximo (9i3)
+  useEffect(() => {
+    if (paso !== "fin") return;
+    setCronometro(null);
+    guardarCronometro(null);
+  }, [paso]);
 
   function cambiarAjustes(nuevos: Record<number, number>) {
     setAjustes(nuevos);
@@ -169,6 +185,14 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
   }
   const esUltimo = actual === ejercicios.length - 1;
   const otro = pareja(ejercicios, actual);
+  const verGrande = grandeEnPaso === paso && cronometro !== null;
+  const viene = queViene(
+    ejercicios,
+    actual,
+    (i) => cuenta.get(ejercicios[i].id) ?? 0,
+    (i) => previstas(ejercicios[i].id, ejercicios[i].series) - (cuenta.get(ejercicios[i].id) ?? 0),
+    (i) => valoresIniciales(series.filter((x) => x.ejercicio_id === ejercicios[i].id), hoy),
+  );
   const superserie =
     otro === null ? null : { con: ejercicios[otro].nombre, posicion: otro > actual ? (1 as const) : (2 as const) };
 
@@ -185,7 +209,11 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
           <TiempoEntreno inicio={inicio} />
         </div>
         <div className="entreno-derecha">
-          <RelojDescanso cronometro={cronometro} onAbrir={() => setDescansoEnPaso(paso)} />
+          <RelojDescanso
+            cronometro={cronometro}
+            onAbrir={() => setGrandeEnPaso(paso)}
+            soloAviso={verGrande}
+          />
           <button type="button" className="entreno-lista" onClick={() => setListaAbierta(true)}>
             <IconoEjercicios />
             <span className="oculto">Ejercicios</span>
@@ -215,7 +243,10 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
                   <a
                     href={ir(i)}
                     aria-current={i === actual ? "step" : undefined}
-                    onClick={() => setListaAbierta(false)}
+                    onClick={() => {
+                      setListaAbierta(false);
+                      setGrandeEnPaso(null); // elegir un ejercicio: verlo, con el descanso en el anillo pequeño
+                    }}
                   >
                     {x.nombre}
                   </a>{" "}
@@ -251,6 +282,24 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
           onCerrar={() => setBuscandoAlternativa(false)}
         />
       )}
+      {verGrande && cronometro && (
+        <DescansoGrande
+          cronometro={cronometro}
+          onCambiar={(c) => {
+            cambiarCronometro(c);
+            if (c === null) setGrandeEnPaso(null); // «Saltar»
+          }}
+          viene={viene}
+          onPreparar={() => {
+            setGrandeEnPaso(null);
+            if (viene.tipo === "ejercicio") window.location.hash = ir(viene.indice);
+            if (viene.tipo === "fin") window.location.hash = ir("fin");
+          }}
+          onAjustes={() => setDescansoEnPaso(paso)}
+          onTerminado={cerrarGrande}
+        />
+      )}
+      <div className={verGrande ? "paso-en-descanso" : undefined}>
       <PasoEjercicio
         key={e.id}
         onMaquinaOcupada={() => setBuscandoAlternativa(true)}
@@ -273,7 +322,10 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
           const quedan = (j: number) =>
             previstas(ejercicios[j].id, ejercicios[j].series) - (hechasAhora.get(ejercicios[j].id) ?? 0);
           const siguiente = trasGuardar(ejercicios, actual, quedan);
-          if (siguiente.descanso) cambiarCronometro(iniciar(leerDuracion(e.id), Date.now()));
+          if (siguiente.descanso) {
+            cambiarCronometro(iniciar(leerDuracion(e.id), Date.now()));
+            setGrandeEnPaso(siguiente.ir ?? actual); // el reloj grande, donde se va a seguir
+          }
           if (siguiente.ir !== null) {
             setSaltada({ serie: s, desde: actual });
             window.location.hash = ir(siguiente.ir);
@@ -289,6 +341,7 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
             : { href: ir(actual + 1), texto: "Siguiente ejercicio" }
         }
       />
+      </div>
       {saltada && (
         <Aviso
           key={saltada.serie.id}
