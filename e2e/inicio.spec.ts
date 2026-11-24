@@ -4,7 +4,7 @@ import { abrirPredefinida, irA, nombreUnico, registrar, serieEntrenando, termina
 test("el inicio: iniciar entrenamiento, la semana y el último entrenamiento", async ({ page }) => {
   await registrar(page, nombreUnico("ini"));
   await expect(page.getByRole("article", { name: "Último entrenamiento" })).toContainText(
-    "Aún no hay entrenamientos en el diario.",
+    "El diario está vacío… por ahora.",
   );
 
   // Sin rutina usada: «Elegir rutina» lleva a la lista
@@ -28,7 +28,8 @@ test("el inicio: iniciar entrenamiento, la semana y el último entrenamiento", a
   // Ya se ha entrenado hoy (se guardó solo en el diario): «¡Hecho!»
   const entrenar = page.getByRole("article", { name: "Entrenar" });
   await expect(entrenar.getByRole("heading", { name: "¡Hecho! ✓" })).toBeVisible();
-  await expect(entrenar).toContainText("Pecho · 2 ejercicios · 2 series");
+  // No repite el entreno (eso está en «Último entrenamiento»): una frase del día (Fase 9i)
+  await expect(entrenar.locator(".frase-dia")).not.toBeEmpty();
 
   // Sin plan, el atajo del icono del móvil (#/empezar) lleva a la última rutina usada
   await page.goto("/#/empezar");

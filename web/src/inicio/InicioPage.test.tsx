@@ -47,7 +47,7 @@ test("sin rutina usada: «Elegir rutina» lleva a la lista", async () => {
   expect(within(entrenar).getByRole("heading", { name: "¿Qué entrenas hoy?" })).toBeTruthy();
   expect(within(entrenar).getByRole("link", { name: "Elegir rutina" }).getAttribute("href")).toBe("#/rutinas");
   expect(screen.getByRole("article", { name: "Último entrenamiento" }).textContent).toContain(
-    "Aún no hay entrenamientos en el diario.",
+    "El diario está vacío… por ahora.",
   );
   expect(screen.getByRole("article", { name: "Esta semana" }).textContent).toContain("0 días · 0 series");
   expect(screen.getByText(fechaLarga(HOY))).toBeTruthy();
@@ -150,7 +150,8 @@ test("si ya se entrenó hoy: «¡Hecho!» con enlace al entreno", async () => {
   const diario = [{ id: 8, fecha: HOY, rutina_id: 3, rutina_nombre: "Pecho", num_ejercicios: 1, num_series: 3 }];
   const entrenar = await pintar([], [PECHO], diario, planHoy({ id: 3, nombre: "Pecho" }));
   expect(within(entrenar).getByRole("heading", { name: "¡Hecho! ✓" })).toBeTruthy();
-  expect(entrenar.textContent).toContain("Pecho · 1 ejercicio · 3 series");
+  // No repite el entreno (eso va en «Último entrenamiento»): dice lo que toca mañana (Fase 9i)
+  expect(within(entrenar).getByText(/Mañana:/).textContent).toBe("Mañana: Pecho");
   expect(within(entrenar).getByRole("link", { name: "Ver el entreno" }).getAttribute("href")).toBe("#/diario/8");
 });
 

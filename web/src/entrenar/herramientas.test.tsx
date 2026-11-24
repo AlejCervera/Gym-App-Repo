@@ -136,3 +136,18 @@ test("el botón «Discos» abre la hoja con el peso escrito", async () => {
   const hoja = screen.getByRole("dialog", { name: "Discos por lado" });
   expect((await within(hoja).findByText(/Por lado/)).parentElement!.textContent).toBe("Por lado: 20");
 });
+
+test("al saltar en la superserie, el aviso «Deshacer» sigue: borra la serie y vuelve (Fase 9i)", async () => {
+  const fetch = pintar(0, historial(10, "Remo"), { status: 201, body: serie(30, HOY, 10) }, { status: 204, body: null });
+  const paso = await screen.findByRole("article", { name: "Remo" });
+  fireEvent.change(within(paso).getByLabelText("Peso (kg)"), { target: { value: "60" } });
+  fireEvent.click(hecha());
+  await vi.waitFor(() => expect(window.location.hash).toBe("#/rutinas/7/entrenar/1"));
+
+  // En la prueba el paso no cambia y el ejercicio A sigue montado con su propio aviso; en la app
+  // desaparece al saltar. El de la pantalla de entrenar es el último.
+  const aviso = screen.getAllByRole("status").filter((s) => s.textContent?.includes("Serie guardada: 60 kg × 10")).at(-1)!;
+  fireEvent.click(within(aviso).getByRole("button", { name: "Deshacer" }));
+  await vi.waitFor(() => expect(window.location.hash).toBe("#/rutinas/7/entrenar/0"));
+  expect(fetch).toHaveBeenCalledWith("/api/series/30", { method: "DELETE" });
+});

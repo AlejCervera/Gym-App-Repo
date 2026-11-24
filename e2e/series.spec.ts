@@ -38,7 +38,7 @@ test("quitar del diario no borra las series del historial", async ({ page }) => 
 
   await page.getByRole("button", { name: "Quitar del diario" }).click();
   await page.getByRole("button", { name: "Sí, quitar" }).click();
-  await expect(page.getByText(/Aún no hay entrenamientos en el diario/)).toBeVisible();
+  await expect(page.getByText(/El diario está vacío/)).toBeVisible();
 
   // El historial del ejercicio sigue teniendo la serie
   await abrirPredefinida(page, "Pecho");

@@ -16,6 +16,7 @@ import { RutinaPage } from "./rutinas/RutinaPage";
 import { RutinasPage } from "./rutinas/RutinasPage";
 import { DiarioPage } from "./diario/DiarioPage";
 import { EntrenamientoPage } from "./diario/EntrenamientoPage";
+import { saludo } from "./textos";
 import { BarraPestanas } from "./ui/BarraPestanas";
 
 export const APP_NAME = "Gym Log";
@@ -94,9 +95,7 @@ export function App() {
           {/* Cada pantalla entra con un fundido corto (ui/animaciones.css) */}
           <div className="pantalla" key={ruta.pantalla}>
           {ruta.pantalla === "inicio" && (
-            <p className="saludo">
-              Hola, <strong>{usuario.nombre_usuario}</strong>
-            </p>
+            <p className="saludo">{saludo(usuario.nombre_usuario, new Date())}</p>
           )}
           {ruta.pantalla === "inicio" && <InicioPage key={usuario.id} onSesionCaducada={sinSesion} />}
           {ruta.pantalla === "empezar" && <Empezar />}

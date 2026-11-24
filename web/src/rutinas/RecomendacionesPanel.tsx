@@ -69,10 +69,10 @@ export function RecomendacionesPanel({ rutina, onRutina, onSesionCaducada }: Pro
   }
 
   return (
-    <section aria-label="Recomendaciones de la IA" className="tarjeta">
-      <h3>Recomendaciones con IA</h3>
-      <p>
-        <small>Según tu altura, tu peso y tus últimas series (peso y repeticiones).</small>
+    // Va dentro de la hoja «¿Cómo progreso?» (Fase 9i): sin título propio ni tarjeta
+    <section aria-label="Recomendaciones de la IA">
+      <p className="subtitulo">
+        Ideas para tu próximo entreno según tus últimas series, tu altura y tu peso.
       </p>
       <button type="button" onClick={pedir} disabled={cargando}>
         {cargando ? "Pensando…" : recos ? "Pedir otras" : "Pedir recomendaciones"}

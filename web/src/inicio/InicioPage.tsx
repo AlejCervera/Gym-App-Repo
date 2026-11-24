@@ -3,7 +3,7 @@ import { ApiError } from "../api/http";
 import { listarEntrenamientos, type EntradaDiario } from "../api/entrenamientos";
 import { leerCambios, leerSemana } from "../api/plan";
 import { listarRutinas } from "../api/rutinas";
-import { cumplimientoSemana, hayPlan, racha, sumarDias, type Plan } from "../diario/calendario";
+import { cumplimientoSemana, hayPlan, queToca, racha, sumarDias, type Plan } from "../diario/calendario";
 import { resumenEntrada } from "../diario/entrada";
 import { listarSeries } from "../api/series";
 import { recordsDeHoy } from "../entrenar/estadisticas";
@@ -12,6 +12,7 @@ import type { Rutina } from "../rutinas/rutina";
 import { hoyISO, pesoPorReps, type Serie } from "../series/serie";
 import { queHacerHoy, ultimoParaRepetir } from "./hoy";
 import { DIAS, diasEntre, fechaCorta, fechaLarga, leerUltimaRutina, lunesDe, semana } from "./resumen";
+import { VACIO } from "../textos";
 import { TarjetaHoy } from "./TarjetaHoy";
 
 type Props = { onSesionCaducada: () => void };
@@ -62,7 +63,13 @@ export function InicioPage({ onSesionCaducada }: Props) {
     <section className="inicio">
       <p className="fecha-hoy">{fechaLarga(hoy)}</p>
 
-      <TarjetaHoy hoy={hoy} que={que} diario={diario} repetir={ultimoParaRepetir(hoy, diario, rutinas)} />
+      <TarjetaHoy
+        hoy={hoy}
+        que={que}
+        diario={diario}
+        repetir={ultimoParaRepetir(hoy, diario, rutinas)}
+        manana={conPlan ? queToca(sumarDias(hoy, 1), plan).rutina : undefined}
+      />
 
       <article className="tarjeta" aria-label="Esta semana">
         <h2>Esta semana</h2>
@@ -99,12 +106,18 @@ export function InicioPage({ onSesionCaducada }: Props) {
         <h2>Último entrenamiento</h2>
         {anterior ? (
           <>
-            <p className="cifra">
-              <a href={enlace({ pantalla: "entrenamiento", entrenamientoId: anterior.id })}>
-                {fechaCorta(anterior.fecha)} · {anterior.rutina_nombre}
-              </a>
-            </p>
-            <p>{resumenEntrada(anterior)}</p>
+            {/* Fila tocable entera, con ›, en vez de un enlace subrayado (Fase 9i) */}
+            <a className="fila-tocable" href={enlace({ pantalla: "entrenamiento", entrenamientoId: anterior.id })}>
+              <span>
+                <span className="cifra">
+                  {fechaCorta(anterior.fecha)} · {anterior.rutina_nombre}
+                </span>
+                <span className="subtitulo">{resumenEntrada(anterior)}</span>
+              </span>
+              <span aria-hidden="true" className="flecha">
+                ›
+              </span>
+            </a>
             {records.length > 0 && (
               <ul className="records-dia" aria-label="Récords de ese día">
                 {records.map((r) => (
@@ -116,7 +129,7 @@ export function InicioPage({ onSesionCaducada }: Props) {
             )}
           </>
         ) : (
-          <p>Aún no hay entrenamientos en el diario.</p>
+          <p className="vacio">{VACIO.entrenos}</p>
         )}
       </article>
     </section>

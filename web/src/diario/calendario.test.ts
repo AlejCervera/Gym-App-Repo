@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import type { EntradaDiario } from "../api/entrenamientos";
 import {
   cuadriculaMes,
+  diasDeLaSemana,
   cumplimientoSemana,
   diaSemana,
   estadoDia,
@@ -62,6 +63,11 @@ test("qué toca: el cambio del día manda sobre el plan semanal", () => {
   expect(queToca("2026-11-10", plan(cambios))).toEqual({ rutina: PIERNA, cambiado: true });
 });
 
+test("entrenar sin plan cuenta como hecho, no como «otra cosa» (Fase 9i)", () => {
+  const sinPlan = { semana: Array(7).fill(null), cambios: [] };
+  expect(estadoDia("2026-11-10", "2026-11-13", sinPlan, [entreno("2026-11-10", 1)])).toBe("hecho");
+});
+
 test("hay plan si algún día tiene rutina", () => {
   expect(hayPlan({ semana: Array(7).fill(null), cambios: [] })).toBe(false);
   expect(hayPlan({ semana: Array(7).fill(null), cambios: [{ fecha: "2026-11-12", rutina: PUSH }] })).toBe(true);
@@ -72,7 +78,7 @@ test("estado de cada día: planeado frente a hecho", () => {
   const hoy = "2026-11-13"; // viernes
   const diario = [entreno("2026-11-09", 1), entreno("2026-11-10", 2), entreno("2026-11-11", 1)];
   expect(estadoDia("2026-11-09", hoy, plan(), diario)).toBe("hecho"); // lunes Push → Push
-  expect(estadoDia("2026-11-10", hoy, plan(), diario)).toBe("otra"); // martes descanso → entrenó
+  expect(estadoDia("2026-11-10", hoy, plan(), diario)).toBe("hecho"); // martes descanso → entrenó: cuenta (9i)
   expect(estadoDia("2026-11-11", hoy, plan(), diario)).toBe("otra"); // miércoles Pierna → Push
   expect(estadoDia("2026-11-12", hoy, plan(), diario)).toBe("descanso");
   expect(estadoDia("2026-11-13", hoy, plan(), diario)).toBe("pendiente"); // hoy toca Push
@@ -99,4 +105,14 @@ test("racha: los descansos no la rompen, un entreno saltado sí, hoy pendiente n
   expect(racha(hoy, plan(), diario)).toBe(3); // 06, 09 y 11
   expect(racha(hoy, plan(), [...diario, entreno(hoy, 1)])).toBe(4);
   expect(racha(hoy, plan(), [])).toBe(0);
+});
+
+test("diasDeLaSemana: de lunes a domingo, también cruzando de mes y de año (Fase 9i)", () => {
+  expect(diasDeLaSemana("2026-11-25")).toEqual([
+    "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29",
+  ]);
+  expect(diasDeLaSemana("2026-12-01")[0]).toBe("2026-11-30");
+  expect(diasDeLaSemana("2027-01-03")).toEqual([
+    "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+  ]);
 });

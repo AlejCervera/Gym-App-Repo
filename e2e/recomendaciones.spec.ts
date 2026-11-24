@@ -8,6 +8,12 @@ test.beforeEach(async ({ page }) => {
   await registrar(page, nombreUnico("ia"));
 });
 
+/** El panel de la IA está en la hoja «¿Cómo progreso?» de la rutina (Fase 9i): la abre si hace falta. */
+async function abrirPanel(page: Page) {
+  const region = page.getByRole("region", { name: "Recomendaciones de la IA" });
+  if (!(await region.isVisible())) await page.getByRole("button", { name: "¿Cómo progreso?" }).click();
+  return region;
+}
 const panel = (page: Page) => page.getByRole("region", { name: "Recomendaciones de la IA" });
 
 async function guardarPerfil(page: Page, altura: string, peso: string) {
@@ -36,14 +42,14 @@ test("sin perfil avisa y enlaza a Mi perfil; con perfil y sin clave, avisa de qu
 }) => {
   await crearRutina(page, "Pecho", ["Press de banca"]);
   const url = page.url();
-  await panel(page).getByRole("button", { name: "Pedir recomendaciones" }).click();
+  await (await abrirPanel(page)).getByRole("button", { name: "Pedir recomendaciones" }).click();
   await expect(panel(page).getByRole("alert")).toContainText("Completa tu altura y tu peso");
   await panel(page).getByRole("link", { name: "Ir a Mi perfil" }).click();
   await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
 
   await guardarPerfil(page, "178", "80");
   await page.goto(url);
-  await panel(page).getByRole("button", { name: "Pedir recomendaciones" }).click();
+  await (await abrirPanel(page)).getByRole("button", { name: "Pedir recomendaciones" }).click();
   await expect(panel(page).getByRole("alert")).toContainText("no están configuradas");
 });
 
@@ -74,7 +80,7 @@ test("con la IA simulada: muestra el peso recomendado y «Aplicar» añade el ej
     }),
   );
 
-  await panel(page).getByRole("button", { name: "Pedir recomendaciones" }).click();
+  await (await abrirPanel(page)).getByRole("button", { name: "Pedir recomendaciones" }).click();
   await expect(panel(page).getByRole("list", { name: "Objetivos recomendados" })).toContainText(
     "Press de banca: 82,5 kg, 8-12 repeticiones",
   );
@@ -97,6 +103,6 @@ test("error 429 de Gemini: avisa al usuario", async ({ page }) => {
       json: { error: "Gemini ha recibido demasiadas peticiones o se ha agotado la cuota gratuita." },
     }),
   );
-  await panel(page).getByRole("button", { name: "Pedir recomendaciones" }).click();
+  await (await abrirPanel(page)).getByRole("button", { name: "Pedir recomendaciones" }).click();
   await expect(panel(page).getByRole("alert")).toContainText("demasiadas peticiones");
 });

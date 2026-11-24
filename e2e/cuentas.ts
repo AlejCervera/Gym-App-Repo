@@ -60,7 +60,16 @@ export async function crearEjercicioPropio(page: Page, nombre: string) {
 }
 
 /** En la pantalla de una rutina propia: añade un ejercicio buscándolo. */
+/** Pasa la rutina a modo edición si está en modo lectura (Fase 9i). */
+export async function editarRutina(page: Page) {
+  const editar = page.getByRole("button", { name: "Editar", exact: true });
+  await expect(page.getByRole("button", { name: "Opciones de la rutina" })).toBeVisible();
+  if (await editar.isVisible()) await editar.click();
+  await expect(page.getByRole("button", { name: "Añadir ejercicio" })).toBeVisible();
+}
+
 export async function anadirARutina(page: Page, busqueda: string, nombre = busqueda) {
+  await editarRutina(page);
   await page.getByRole("button", { name: "Añadir ejercicio" }).click();
   await page.getByLabel("Ejercicio a añadir").fill(busqueda);
   await page
@@ -92,6 +101,10 @@ export async function nuevaRutina(page: Page, nombre: string) {
 /** Abre una rutina predefinida. */
 export async function abrirPredefinida(page: Page, nombre: string) {
   await irA(page, "Entrenar");
+  // Con rutinas tuyas, las predefinidas están plegadas (Fase 9i)
+  const plegable = page.getByRole("button", { name: /Predefinidas/ });
+  await expect(plegable).toBeVisible();
+  if ((await plegable.getAttribute("aria-expanded")) === "false") await plegable.click();
   await page
     .getByRole("list", { name: "Rutinas predefinidas" })
     .getByRole("link", { name: nombre, exact: true })

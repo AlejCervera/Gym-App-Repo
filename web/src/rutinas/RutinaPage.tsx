@@ -23,7 +23,7 @@ import { mover, puedeUnir, resumen, type EjercicioRutina, type Rutina } from "./
 
 type Props = { rutinaId: number; onSesionCaducada: () => void };
 /** Qué hoja inferior está abierta (o ninguna, «ver»). */
-type Modo = "ver" | "opciones" | "renombrar" | "anadir" | "borrar";
+type Modo = "ver" | "opciones" | "renombrar" | "anadir" | "borrar" | "consejos";
 
 export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
   const [rutina, setRutina] = useState<Rutina | null>(null);
@@ -33,10 +33,16 @@ export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
   const [quitando, setQuitando] = useState<EjercicioRutina | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // Modo lectura por defecto; «Editar» muestra los controles (Fase 9i). Vacía: ya editando.
+  const [editando, setEditando] = useState<boolean | null>(null);
 
   useEffect(() => {
     obtenerRutina(rutinaId)
-      .then(setRutina)
+      .then((r) => {
+        setRutina(r);
+        // Una rutina vacía se abre ya editando, y sigue así al añadirle ejercicios
+        setEditando((e) => e ?? r.ejercicios.length === 0);
+      })
       .catch((e: Error) => {
         if (e instanceof ApiError && e.status === 401) onSesionCaducada();
         else setError(e.message);
@@ -69,7 +75,11 @@ export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
     setModo(nuevo);
   }
 
-  const volver = <a href={enlace({ pantalla: "rutinas" })}>← Rutinas</a>;
+  const volver = (
+    <a className="boton-redondo boton-volver" href={enlace({ pantalla: "rutinas" })} aria-label="Volver a rutinas">
+      <span aria-hidden="true">‹</span>
+    </a>
+  );
   if (!rutina) {
     return (
       <section>
@@ -80,7 +90,8 @@ export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
   }
 
   const ids = rutina.ejercicios.map((e) => e.id);
-  const editable = !rutina.predefinida;
+  const propia = !rutina.predefinida;
+  const editable = propia && editando === true;
   const cerrar = () => cambiarModo("ver");
   const cancelar = (
     <button type="button" onClick={cerrar}>
@@ -98,23 +109,28 @@ export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
 
   return (
     <section className="con-boton-fijo">
-      {volver}
-      <div className="cabecera-pantalla">
-        <div>
-          <h2>{rutina.nombre}</h2>
-          <p className="subtitulo">{resumen(rutina)}</p>
-        </div>
-        {editable && (
-          <button
-            type="button"
-            className="boton-redondo"
-            aria-label="Opciones de la rutina"
-            onClick={() => cambiarModo("opciones")}
-          >
-            <IconoOpciones />
-          </button>
+      <div className="barra-superior">
+        {volver}
+        {propia && (
+          <div className="barra-superior-acciones">
+            {rutina.ejercicios.length > 0 && (
+              <button type="button" className="pildora-accion" onClick={() => setEditando(!editable)}>
+                {editable ? "Listo" : "Editar"}
+              </button>
+            )}
+            <button
+              type="button"
+              className="boton-redondo"
+              aria-label="Opciones de la rutina"
+              onClick={() => cambiarModo("opciones")}
+            >
+              <IconoOpciones />
+            </button>
+          </div>
         )}
       </div>
+      <h2 className="titulo-pantalla">{rutina.nombre}</h2>
+      <p className="subtitulo">{resumen(rutina)}</p>
 
       {rutina.predefinida && (
         <div className="tarjeta aviso-predefinida">
@@ -169,8 +185,11 @@ export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
         </button>
       )}
       {!hojaAbierta && aviso}
-      {editable && !hojaAbierta && (
-        <RecomendacionesPanel rutina={rutina} onRutina={setRutina} onSesionCaducada={onSesionCaducada} />
+      {/* Las recomendaciones de la IA, discretas: un botón que abre una hoja (Fase 9i) */}
+      {propia && rutina.ejercicios.length > 0 && (
+        <button type="button" className="enlace-secundario" onClick={() => cambiarModo("consejos")}>
+          ¿Cómo progreso?
+        </button>
       )}
 
       {rutina.ejercicios.length > 0 && (
@@ -180,6 +199,12 @@ export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
             Empezar entrenamiento
           </a>
         </BotonFijo>
+      )}
+
+      {modo === "consejos" && (
+        <HojaInferior titulo="¿Cómo progreso?" onCerrar={cerrar}>
+          <RecomendacionesPanel rutina={rutina} onRutina={setRutina} onSesionCaducada={onSesionCaducada} />
+        </HojaInferior>
       )}
 
       {modo === "opciones" && (

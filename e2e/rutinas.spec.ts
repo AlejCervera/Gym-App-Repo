@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { irA, nombreUnico, nuevaRutina, registrar } from "./cuentas";
+import { editarRutina, irA, nombreUnico, nuevaRutina, registrar } from "./cuentas";
 
 test.beforeEach(async ({ page }) => {
   await registrar(page, nombreUnico("rut"));
@@ -10,6 +10,7 @@ const ejercicios = (page: Page) =>
   page.getByRole("list", { name: "Ejercicios de la rutina" }).getByRole("link");
 
 async function anadir(page: Page, busqueda: string, nombre: string) {
+  await editarRutina(page);
   await page.getByRole("button", { name: "Añadir ejercicio" }).click();
   await page.getByLabel("Ejercicio a añadir").fill(busqueda);
   await page
@@ -40,7 +41,7 @@ test("«Pecho» con press de banca y aperturas, renombrar, reordenar y recargar"
   await expect(page.getByRole("heading", { name: "Pecho del lunes" })).toBeVisible();
   await expect(ejercicios(page)).toHaveText(["Aperturas con mancuernas", "Press de banca"]);
 
-  await page.getByRole("link", { name: "← Rutinas" }).click();
+  await page.getByRole("link", { name: "Volver a rutinas" }).click();
   await expect(page.getByRole("list", { name: "Mis rutinas" })).toContainText(
     "Pecho del lunes2 ejercicios · Aperturas con mancuernas y Press de banca",
   );
@@ -65,7 +66,8 @@ test("la predefinida «Pecho» no se edita; su copia sí", async ({ page }) => {
   ]);
 
   // La predefinida sigue igual
-  await page.getByRole("link", { name: "← Rutinas" }).click();
+  await page.getByRole("link", { name: "Volver a rutinas" }).click();
+  await page.getByRole("button", { name: /Predefinidas/ }).click(); // plegadas: ya tienes una tuya (9i)
   await expect(page.getByRole("list", { name: "Rutinas predefinidas" })).toContainText(
     "Pecho2 ejercicios · Press de banca y Aperturas con mancuernas",
   );

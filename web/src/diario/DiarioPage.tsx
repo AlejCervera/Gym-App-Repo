@@ -9,10 +9,11 @@ import { enlace } from "../navegacion";
 import type { Rutina } from "../rutinas/rutina";
 import { hoyISO, type Serie } from "../series/serie";
 import { CalendarioMes } from "./CalendarioMes";
-import { limitesMes, type Plan } from "./calendario";
+import { diasDeLaSemana, limitesMes, sumarDias, type Plan } from "./calendario";
 import { resumenEntrada } from "./entrada";
 import { HojaDia } from "./HojaDia";
 import { HojaPlanSemanal } from "./HojaPlanSemanal";
+import { VACIO } from "../textos";
 import { Progreso } from "./Progreso";
 
 type Props = { onSesionCaducada: () => void };
@@ -27,6 +28,10 @@ export function DiarioPage({ onSesionCaducada }: Props) {
   const [plan, setPlan] = useState<Plan>({ semana: Array(7).fill(null), cambios: [] });
   const [dia, setDia] = useState<string | null>(null);
   const [editandoPlan, setEditandoPlan] = useState(false);
+  // El calendario empieza plegado en la semana de hoy (Fase 9i); «Ver el mes» lo despliega
+  const [vista, setVista] = useState<"semana" | "mes">("semana");
+  const [semanaDe, setSemanaDe] = useState(hoy);
+  const dias = diasDeLaSemana(semanaDe);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorHoja, setErrorHoja] = useState<string | null>(null);
@@ -50,15 +55,34 @@ export function DiarioPage({ onSesionCaducada }: Props) {
       .catch(fallo);
   }, [fallo]);
 
-  // Los cambios de días concretos se piden mes a mes
+  // Los cambios de días concretos se piden por meses enteros: en la vista de semana, el mes (o
+  // los dos meses) de esa semana; así la de hoy coincide con lo precargado
+  const mesDe = (f: string) => [Number(f.slice(0, 4)), Number(f.slice(5, 7)) - 1] as const;
+  const desde = vista === "mes" ? limitesMes(mes.anio, mes.mes).desde : limitesMes(...mesDe(dias[0])).desde;
+  const hasta = vista === "mes" ? limitesMes(mes.anio, mes.mes).hasta : limitesMes(...mesDe(dias[6])).hasta;
   useEffect(() => {
-    const { desde, hasta } = limitesMes(mes.anio, mes.mes);
     leerCambios(desde, hasta)
       .then((cambios) => setPlan((p) => ({ ...p, cambios })))
       .catch(fallo);
-  }, [mes, fallo]);
+  }, [desde, hasta, fallo]);
+
+  function cambiarVista() {
+    if (vista === "semana") {
+      const [anio, m] = mesDe(semanaDe);
+      setMes({ anio, mes: m });
+      setVista("mes");
+    } else {
+      const primero = limitesMes(mes.anio, mes.mes).desde;
+      setSemanaDe(hoy.slice(0, 7) === primero.slice(0, 7) ? hoy : primero);
+      setVista("semana");
+    }
+  }
 
   function cambiarMes(delta: -1 | 1) {
+    if (vista === "semana") {
+      setSemanaDe((f) => sumarDias(f, 7 * delta));
+      return;
+    }
     setMes(({ anio, mes: m }) => {
       const nuevo = m + delta;
       return { anio: anio + Math.floor(nuevo / 12), mes: (nuevo + 12) % 12 };
@@ -92,6 +116,9 @@ export function DiarioPage({ onSesionCaducada }: Props) {
         plan={plan}
         diario={entradas ?? []}
         onCambiarMes={cambiarMes}
+        vista={vista}
+        semana={dias}
+        onCambiarVista={cambiarVista}
         onElegirDia={(f) => {
           setErrorHoja(null);
           setDia(f);
@@ -114,19 +141,26 @@ export function DiarioPage({ onSesionCaducada }: Props) {
       {entradas === null && !error && <p>Cargando…</p>}
       {entradas?.length === 0 && (
         <p className="vacio">
-          Aún no hay entrenamientos en el diario: al terminar un entreno se guarda aquí solo.{" "}
-          <a href={enlace({ pantalla: "rutinas" })}>Ir a rutinas</a>
+          {VACIO.entrenos}{" "}
+          <a className="boton" href={enlace({ pantalla: "rutinas" })}>
+            Ir a rutinas
+          </a>
         </p>
       )}
       {entradas && entradas.length > 0 && (
         <ul aria-label="Entrenamientos" className="lista-entrenos">
           {entradas.map((e) => (
             <li key={e.id}>
-              <a href={enlace({ pantalla: "entrenamiento", entrenamientoId: e.id })}>
-                <strong>{fechaCorta(e.fecha)}</strong> · {e.rutina_nombre}
+              {/* La fila entera se toca, con › (Fase 9i) */}
+              <a className="fila-tocable" href={enlace({ pantalla: "entrenamiento", entrenamientoId: e.id })}>
+                <span>
+                  <strong>{fechaCorta(e.fecha)}</strong> · {e.rutina_nombre}
+                  <small className="subtitulo">{resumenEntrada(e)}</small>
+                </span>
+                <span aria-hidden="true" className="flecha">
+                  ›
+                </span>
               </a>
-              <br />
-              <small>{resumenEntrada(e)}</small>
             </li>
           ))}
         </ul>

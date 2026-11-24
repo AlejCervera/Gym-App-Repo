@@ -4,7 +4,7 @@ import { entrar, entrenar, irA, nombreUnico, registrar, salir } from "./cuentas"
 test("registro, logout y login", async ({ page }) => {
   const usuario = nombreUnico("ana");
   await registrar(page, usuario);
-  await expect(page.getByText(`Hola, ${usuario}`)).toBeVisible();
+  await expect(page.locator(".saludo")).toContainText(usuario); // saludo según la hora (9i)
 
   await salir(page);
   await page.reload();
@@ -14,9 +14,9 @@ test("registro, logout y login", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("Usuario o contraseña incorrectos");
 
   await entrar(page, usuario);
-  await expect(page.getByText(`Hola, ${usuario}`)).toBeVisible();
+  await expect(page.locator(".saludo")).toContainText(usuario); // saludo según la hora (9i)
   await page.reload();
-  await expect(page.getByText(`Hola, ${usuario}`)).toBeVisible();
+  await expect(page.locator(".saludo")).toContainText(usuario); // saludo según la hora (9i)
 });
 
 test("sin código de invitación no se puede crear cuenta", async ({ page }) => {

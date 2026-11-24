@@ -224,11 +224,20 @@ export function PasoEjercicio(props: Props) {
               {...REPS}
             />
           </div>
-          <button type="button" className="enlace-discos" onClick={() => setDiscosAbierto(true)}>
-            Discos
-          </button>
         </form>
       )}
+
+      {/* Acciones secundarias juntas, en botones pequeños (Fase 9i) */}
+      <div className="acciones-paso">
+        {!estado.completado && (
+          <button type="button" className="chip" onClick={() => setDiscosAbierto(true)}>
+            Discos
+          </button>
+        )}
+        <a className="chip" href={enlaceHistorial(ejercicio.id)}>
+          Ver historial
+        </a>
+      </div>
 
       <p className="paso-referencia">
         {anterior ? (
@@ -238,8 +247,7 @@ export function PasoEjercicio(props: Props) {
           </>
         ) : (
           "Primera vez con este ejercicio."
-        )}{" "}
-        <a href={enlaceHistorial(ejercicio.id)}>Ver historial</a>
+        )}
       </p>
       {anterior?.series.some((x) => x.nota) && (
         <ul className="notas-anteriores" aria-label="Notas de la última vez">

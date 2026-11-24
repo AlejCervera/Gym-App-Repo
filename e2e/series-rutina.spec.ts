@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { irA, listaEntreno, nombreUnico, registrar } from "./cuentas";
+import { editarRutina, irA, listaEntreno, nombreUnico, registrar } from "./cuentas";
 
 test.beforeEach(async ({ page }) => {
   await registrar(page, nombreUnico("plan"));
@@ -11,6 +11,7 @@ test.beforeEach(async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Copiar a mis rutinas" }).click();
   await expect(page.getByRole("button", { name: "Opciones de la rutina" })).toBeVisible();
+  await editarRutina(page); // la copia se abre en modo lectura (Fase 9i)
 });
 
 const fila = (page: Page, nombre: string) =>

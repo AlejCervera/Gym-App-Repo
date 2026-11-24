@@ -22,10 +22,13 @@ const PREDEFINIDA = {
 };
 const MIA = { ...PREDEFINIDA, id: 7, nombre: "Mi pecho", predefinida: false };
 
+/** Pinta la rutina; si es tuya y tiene ejercicios, pulsa «Editar» para ver los controles (9i). */
 async function pintar(rutina: object, ...respuestas: { status: number; body: unknown }[]) {
   const fetch = simularFetch({ status: 200, body: rutina }, ...respuestas);
   render(<RutinaPage rutinaId={(rutina as { id: number }).id} onSesionCaducada={vi.fn()} />);
   await screen.findByRole("heading", { level: 2 });
+  const r = rutina as { predefinida: boolean; ejercicios: unknown[] };
+  if (!r.predefinida && r.ejercicios.length > 0) fireEvent.click(screen.getByRole("button", { name: "Editar" }));
   return fetch;
 }
 
@@ -212,6 +215,8 @@ test("recomendaciones con IA: solo en rutinas propias, y aplicar actualiza la li
     { status: 200, body: recos },
     { status: 200, body: { ...MIA, ejercicios: [...MIA.ejercicios, ej(3, "Fondos", 3, 8, 10)] } },
   );
+  // Las recomendaciones, en la hoja «¿Cómo progreso?» (Fase 9i)
+  fireEvent.click(screen.getByRole("button", { name: "¿Cómo progreso?" }));
   fireEvent.click(screen.getByRole("button", { name: "Pedir recomendaciones" }));
   fireEvent.click(await screen.findByRole("button", { name: "Aplicar: añadir Fondos" }));
   await vi.waitFor(() => expect(nombres()).toEqual(["Press de banca", "Aperturas", "Fondos"]));
@@ -251,4 +256,28 @@ test("propia: unir un ejercicio con el siguiente en superserie y separarlo", asy
 test("predefinida: sin botones de superserie", async () => {
   await pintar(PREDEFINIDA);
   expect(screen.queryByRole("button", { name: /Superserie/ })).toBeNull();
+});
+
+// --- Modo lectura (Fase 9i) -----------------------------------------------------------------
+
+test("propia: por defecto en modo lectura; «Editar» muestra los controles y «Listo» los oculta", async () => {
+  simularFetch({ status: 200, body: MIA });
+  render(<RutinaPage rutinaId={7} onSesionCaducada={vi.fn()} />);
+  await screen.findByRole("heading", { level: 2, name: "Mi pecho" });
+  expect(screen.queryByRole("button", { name: /Quitar/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Añadir ejercicio" })).toBeNull();
+  expect(screen.getByRole("link", { name: /Empezar entrenamiento/ })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+  expect(screen.getByRole("button", { name: "Quitar Press de banca" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Añadir ejercicio" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Listo" }));
+  expect(screen.queryByRole("button", { name: /Quitar/ })).toBeNull();
+});
+
+test("propia y vacía: empieza ya editando, para añadir el primer ejercicio", async () => {
+  simularFetch({ status: 200, body: { ...MIA, ejercicios: [] } });
+  render(<RutinaPage rutinaId={7} onSesionCaducada={vi.fn()} />);
+  expect(await screen.findByRole("button", { name: "Añadir ejercicio" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
 });

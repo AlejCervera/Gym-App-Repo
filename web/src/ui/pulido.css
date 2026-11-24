@@ -1,0 +1,306 @@
+/* Fase 9i · Pulido y personalidad. Reglas: el lima solo para lo importante (como mucho una
+   acción en lima por pantalla), menos cajas iguales, filas tocables en vez de enlaces subrayados
+   y titulares anchos (la fuente Archivo trae eje de ancho: font-stretch 62–125 %). */
+
+/* --- Titulares con carácter --------------------------------------------------------------- */
+
+h2,
+.titulo-pantalla,
+.hoy-toca {
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.cifra,
+.contador-valor,
+.cifras dd,
+.record-cifra,
+.discos-lista {
+  font-stretch: 112%;
+}
+
+.saludo {
+  font-stretch: 105%;
+}
+
+/* --- Cabeceras: volver, título y acciones -------------------------------------------------- */
+
+.barra-superior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.barra-superior-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+a.boton-volver {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 1.7rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.pildora-accion {
+  min-height: var(--toque);
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--superficie);
+  font-weight: 700;
+}
+
+.titulo-pantalla {
+  margin: 8px 0 0;
+  font-size: 2rem;
+  line-height: 1.05;
+}
+
+.cabecera-pantalla {
+  align-items: center;
+}
+
+/* --- Filas tocables con › ----------------------------------------------------------------- */
+
+a.fila-tocable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--toque);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.fila-tocable .subtitulo {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.fila-tocable .flecha {
+  color: var(--suave);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+main .lista-entrenos li {
+  padding: 0;
+}
+
+main .lista-entrenos li a.fila-tocable {
+  padding: 14px 16px;
+}
+
+.lista-entrenos a strong {
+  color: var(--texto);
+}
+
+/* --- Listas con separadores en vez de cajas iguales ---------------------------------------- */
+
+main .lista-rutinas li.tarjeta-rutina {
+  padding: 14px 0;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--linea);
+}
+
+main .lista-rutinas li.tarjeta-rutina:last-child {
+  border-bottom: 0;
+}
+
+.tarjeta-rutina-texto a {
+  font-stretch: 110%;
+}
+
+/* Plegable («Predefinidas 4 ›») */
+.desplegable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  justify-content: flex-start;
+}
+
+.contador-desplegable {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--suave);
+  font-size: 0.8rem;
+}
+
+.flecha-desplegable {
+  margin-left: auto;
+  color: var(--suave);
+  font-size: 1.5rem;
+  transition: transform 150ms ease-out;
+}
+
+.desplegable[aria-expanded="true"] .flecha-desplegable {
+  transform: rotate(90deg);
+}
+
+/* --- Inicio: lo de hoy, protagonista y a sangre ---------------------------------------------- */
+
+main .hoy-hero {
+  margin-left: -16px;
+  margin-right: -16px;
+  padding: 24px 16px 20px;
+  border-radius: 0;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(198, 244, 50, 0.13), transparent 60%),
+    var(--superficie);
+}
+
+.hoy-hero .hoy-toca {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.frase-dia {
+  margin: 6px 0 14px;
+  color: var(--suave);
+  font-size: 1.05rem;
+}
+
+.manana {
+  margin-top: -6px;
+}
+
+.manana strong {
+  color: var(--texto);
+}
+
+/* --- Resumen final ------------------------------------------------------------------------ */
+
+/* Cifras grandes, sin marco */
+.resumen .cifras div {
+  padding: 0;
+  background: transparent;
+}
+
+.resumen .cifras dd {
+  font-size: 1.8rem;
+}
+
+/* Los récords, lo protagonista */
+.records-hero {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: var(--radio-grande);
+  background: var(--hecho-fondo);
+}
+
+.records-hero h4 {
+  margin: 0 0 6px;
+  color: var(--acento);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+main .records-hero li {
+  padding: 4px 0;
+  background: transparent;
+}
+
+.record-cifra {
+  display: block;
+  color: var(--acento);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.resumen .guardado-discreto {
+  padding: 0;
+  background: transparent;
+  color: var(--suave);
+  font-weight: 600;
+}
+
+.guardado-discreto a {
+  color: var(--texto);
+}
+
+.resumen-salidas .boton {
+  flex: 1;
+}
+
+/* --- Entrenar: acciones secundarias en botones pequeños ------------------------------------ */
+
+.acciones-paso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+
+.chip,
+.pasos a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--toque);
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pasos {
+  margin-top: 12px;
+}
+
+/* El número de series, discreto: no se confunde con el − / + del peso */
+.ajuste-series button {
+  background: transparent;
+  border: 1px solid var(--superficie-2);
+  color: var(--suave);
+}
+
+/* Los enlaces secundarios hechos con <button> («¿Cómo progreso?», «Ver el mes», nota del
+   entreno): texto discreto a lo ancho, no una caja gris */
+button.enlace-secundario {
+  width: 100%;
+  background: transparent;
+  color: var(--suave);
+  font-weight: 600;
+}
+
+/* Cifras del resumen: grandes pero en una línea («1680 kg») */
+.resumen .cifras dd {
+  font-size: 1.5rem;
+  font-stretch: 105%;
+  white-space: nowrap;
+}
+
+.guardado-discreto a {
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.guardado-discreto a::after {
+  content: " ›";
+}

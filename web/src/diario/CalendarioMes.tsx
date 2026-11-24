@@ -16,21 +16,30 @@ type Props = {
   hoy: string;
   plan: Plan;
   diario: EntradaDiario[];
+  /** Mes o semana anterior/siguiente, según la vista. */
   onCambiarMes: (delta: -1 | 1) => void;
   onElegirDia: (fecha: string) => void;
+  /** Fase 9i: plegado en una semana (por defecto) o el mes entero. */
+  vista: "semana" | "mes";
+  /** Los 7 días de la semana que se ve en la vista «semana». */
+  semana: string[];
+  onCambiarVista: () => void;
 };
 
 /** Calendario del mes: lo planeado frente a lo hecho en cada día. Al tocar un día, su detalle. */
-export function CalendarioMes({ anio, mes, hoy, plan, diario, onCambiarMes, onElegirDia }: Props) {
-  const titulo = `${MESES[mes]} de ${anio}`;
+export function CalendarioMes(props: Props) {
+  const { anio, mes, hoy, plan, diario, onCambiarMes, onElegirDia, vista, semana } = props;
+  const enSemana = vista === "semana";
+  const titulo = enSemana ? tituloSemana(semana) : `${MESES[mes]} de ${anio}`;
+  const unidad = enSemana ? "Semana" : "Mes";
   return (
     <section className="calendario tarjeta" aria-label="Calendario">
       <div className="calendario-cabecera">
-        <button type="button" className="boton-redondo discreto" aria-label="Mes anterior" onClick={() => onCambiarMes(-1)}>
+        <button type="button" className="boton-redondo discreto" aria-label={`${unidad} anterior`} onClick={() => onCambiarMes(-1)}>
           ‹
         </button>
         <h3>{titulo.charAt(0).toUpperCase() + titulo.slice(1)}</h3>
-        <button type="button" className="boton-redondo discreto" aria-label="Mes siguiente" onClick={() => onCambiarMes(1)}>
+        <button type="button" className="boton-redondo discreto" aria-label={`${unidad} siguiente`} onClick={() => onCambiarMes(1)}>
           ›
         </button>
       </div>
@@ -40,7 +49,7 @@ export function CalendarioMes({ anio, mes, hoy, plan, diario, onCambiarMes, onEl
         ))}
       </div>
       <ol className="calendario-dias" aria-label={`Días de ${titulo}`}>
-        {cuadriculaMes(anio, mes).map((fecha, i) => {
+        {(enSemana ? semana : cuadriculaMes(anio, mes)).map((fecha, i) => {
           if (!fecha) return <li key={`hueco-${i}`} className="hueco" aria-hidden="true" />;
           const estado = estadoDia(fecha, hoy, plan, diario);
           const { rutina } = queToca(fecha, plan);
@@ -61,6 +70,9 @@ export function CalendarioMes({ anio, mes, hoy, plan, diario, onCambiarMes, onEl
           );
         })}
       </ol>
+      <button type="button" className="enlace-secundario" aria-expanded={!enSemana} onClick={props.onCambiarVista}>
+        {enSemana ? "Ver el mes" : "Ver solo la semana"}
+      </button>
       <ul className="leyenda" aria-label="Leyenda">
         <li className="hecho">Hecho</li>
         <li className="otra">Otra cosa</li>
@@ -69,4 +81,14 @@ export function CalendarioMes({ anio, mes, hoy, plan, diario, onCambiarMes, onEl
       </ul>
     </section>
   );
+}
+
+/** «23 – 29 de noviembre» o, si cruza de mes, «30 de noviembre – 6 de diciembre». */
+function tituloSemana(dias: string[]): string {
+  const [ini, fin] = [dias[0], dias[6]];
+  const mesDe = (f: string) => MESES[Number(f.slice(5, 7)) - 1];
+  const dia = (f: string) => Number(f.slice(8));
+  return mesDe(ini) === mesDe(fin)
+    ? `${dia(ini)} – ${dia(fin)} de ${mesDe(fin)}`
+    : `${dia(ini)} de ${mesDe(ini)} – ${dia(fin)} de ${mesDe(fin)}`;
 }

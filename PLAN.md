@@ -216,7 +216,7 @@ Estructura: `web/` (React), `api/` (Python + FastAPI + Postgres), `docker-compos
 
 **Hecho cuando:** con el perfil completo, una rutina propia muestra recomendaciones válidas y «Aplicar» cambia la rutina; con 429 o respuesta inválida, la app avisa.
 
-## Rediseño y mejoras (Fases 9 a 9h, con 9e2 y 9e3)
+## Rediseño y mejoras (Fases 9 a 9k, con 9e2 y 9e3)
 
 Referencia: maqueta «2B · Modo foco» con los colores de «2A» (https://claude.ai/artifact/XgqQiCaUr2WKPDshNnCUjo). Solo modo oscuro: fondo grafito (#121413), superficies #1C1F1D / #2A2F2B, texto #F2F2EE, secundario #9BA39D, único acento verde lima #C6F432 (texto oscuro encima). Fuente Archivo alojada en `web/public` (sin Google Fonts ni dependencias). Iconos SVG propios. Pensado para iPhone (390 px, márgenes seguros, campos ≥ 16 px para que Safari no haga zoom).
 
@@ -403,6 +403,29 @@ Resultado: la versión optimizada es 1 JS (~94 KB comprimido) y 1 CSS frente a ~
 
 **Hecho cuando:** las tres funcionan en el iPhone con todas las pruebas en verde.
 
+## Fase 9i · Pulido y personalidad
+
+**Objetivo:** que la app parezca hecha con cuidado por personas: menos «plantilla», más voz propia. Sin funciones nuevas en la API.
+
+**Tareas:**
+- [x] El lima solo para lo importante: en Rutinas, «Empezar» en lima solo en las tuyas; predefinidas plegables (abiertas si aún no tienes rutinas); «+» en la cabecera en vez del botón flotante.
+- [x] Rutina en modo lectura (lista limpia) con «Editar» / «Listo» para los controles; una rutina vacía se abre ya editando. Las recomendaciones de IA, en una hoja «¿Cómo progreso?» en vez de una sección con la etiqueta «IA».
+- [x] Filas tocables con › en lugar de enlaces subrayados (último entrenamiento, entradas del Diario); botón ‹ para volver; salidas del resumen como botones.
+- [x] Resumen: los récords, protagonistas y en grande; «✓ Guardado en el diario» discreto; cifras sin marco; fuera el texto obsoleto; arreglado el botón de nota que salía como desactivado.
+- [x] Diario: entrenar sin plan (o en día de descanso) cuenta como «Hecho»; calendario plegado en la semana actual con flechas por semana y «Ver el mes».
+- [x] Entrenar: «Discos» y «Ver historial» como botones pequeños juntos; «Siguiente» y «Terminar» igual; − / + de series con otro estilo para no confundirlos con los del peso.
+- [x] Inicio: lo de hoy, bloque protagonista de borde a borde con una frase del día; con el entreno hecho, «Mañana: …» (si hay plan) en vez de repetir el entreno.
+- [x] Voz propia (`textos.ts`): saludo según la hora y el día, frases del día estables durante el día, pantallas vacías con gracia.
+- [x] Titulares anchos: Archivo con eje de ancho (misma fuente y licencia OFL, alojada; 90 + 86 KB).
+- [x] De paso: «Deshacer» también al saltar de un ejercicio a otro en una superserie.
+
+**Pruebas:**
+- Unitarias: frases (estables en el día, cambian entre días, saludo por hora, lunes y viernes), semana del calendario (cruzando mes y año), entrenar sin plan = hecho.
+- Web: modo lectura / edición de la rutina, predefinidas plegadas, «Empezar» en lima solo en las tuyas, «Mañana: …», récords en el resumen, vista semana / mes y flechas por semana, «Deshacer» al saltar en la superserie.
+- E2E: ayudantes ajustados (`editarRutina`, predefinidas plegadas, hoja de la IA, saludo) y batería completa en verde; capturas antes y después.
+
+**Hecho cuando:** las pantallas se ven como en las capturas «después», con todas las pruebas en verde.
+
 ## Fase 9h · Peso corporal y exportar datos
 
 **Objetivo:** seguir el peso corporal y poder llevarte tus datos.
@@ -416,6 +439,27 @@ Resultado: la versión optimizada es 1 JS (~94 KB comprimido) y 1 CSS frente a ~
 
 **Hecho cuando:** se registra el peso, se ve su evolución y el CSV abre bien en una hoja de cálculo.
 
+## Fase 9j · Récords y progreso
+
+**Objetivo:** que el progreso se vea y se celebre.
+
+**Tareas:**
+- [ ] «Año de entrenos» en el Diario: cuadraditos por día de las últimas semanas, más intensos cuanto más volumen.
+- [ ] Celebración de récords con una animación propia en el resumen.
+- [ ] Hitos sobrios (primer entreno, 10 entrenos, primera vez con 100 kg, 4 semanas seguidas…).
+- [ ] Resumen del lunes («La semana pasada: 3 entrenos, +5 kg en banca…»), con imagen para compartir.
+- [ ] Series de calentamiento automáticas (p. ej. 40 · 60 · 80 % antes de la serie de trabajo), marcadas aparte y fuera del volumen.
+- [ ] Esfuerzo opcional por serie (RIR: «me quedaban 2»).
+
+## Fase 9k · Entrenar juntos
+
+**Objetivo:** que la app sepa que sois tres que se conocen.
+
+**Tareas:**
+- [ ] Grupo de amigos (por invitación entre cuentas), opcional: ver quién ha entrenado hoy y una racha compartida.
+- [ ] Reacciones (💪) a los entrenos de los demás.
+- [ ] Privacidad: compartir es opcional y nunca se ven pesos de otro si no los comparte.
+
 ## Fase 10 · Preparar para producción (en local)
 
 **Objetivo:** que la app esté lista para publicarse sin tocar todavía la nube.
@@ -427,6 +471,7 @@ Resultado: la versión optimizada es 1 JS (~94 KB comprimido) y 1 CSS frente a ~
 - [ ] Dockerfile de producción en dos etapas (Node compila la web, Python la sirve), usuario sin root, `/docs` desactivado. Las migraciones siguen al arrancar (una sola instancia).
 - [ ] `COOKIE_SECURE=true` por defecto y comprobación de que `SESSION_SECRET` es largo.
 - [ ] Conexión a Postgres con SSL (la exige Neon) y que la app aguante la primera conexión lenta cuando la base de datos despierta.
+- [ ] Funcionar sin cobertura: las series se guardan en el móvil y se envían al volver la conexión (en muchos gimnasios no hay señal).
 - [ ] Icono propio y pantalla de arranque para la app instalada en el iPhone (lima sobre grafito): `apple-touch-icon`, iconos del manifiesto y color de la barra de estado.
 
 **Pruebas:**

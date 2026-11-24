@@ -280,7 +280,7 @@ test("resumen: cifras, comparación con la vez anterior y récords", async () =>
   // La vez anterior: 80×8 + 80×6 = 1120 kg
   expect(resumen.textContent).toContain("Has movido 55 kg menos que la vez anterior (1120 kg).");
   const records = within(resumen).getByRole("region", { name: "Récords nuevos" });
-  expect(records.textContent).toContain("Press de banca: 85 kg × 5 (antes 80 kg)");
+  expect(records.textContent).toContain("Nuevo récordPress de banca 85 kg × 5 (antes 80 kg)"); // en grande (9i)
 });
 
 test("resumen: si hoy solo hiciste parte de la rutina, compara solo esos ejercicios", async () => {

@@ -24,7 +24,15 @@ test("separa mis rutinas de las predefinidas, con enlace y número de ejercicios
 
   const mias = await screen.findByRole("list", { name: "Mis rutinas" });
   expect(mias.textContent).toBe("Mi pierna1 ejercicio · SentadillaEmpezar");
+  // Solo «Empezar» de las tuyas va en lima (Fase 9i)
+  expect(within(mias).getByRole("link", { name: "Empezar Mi pierna" }).className).toBe("boton primario");
+  // Con rutinas tuyas, las predefinidas empiezan plegadas
+  const plegable = screen.getByRole("button", { name: /Predefinidas/ });
+  expect(plegable.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("list", { name: "Rutinas predefinidas" })).toBeNull();
+  fireEvent.click(plegable);
   const predefinidas = screen.getByRole("list", { name: "Rutinas predefinidas" });
+  expect(within(predefinidas).getByRole("link", { name: "Empezar Pecho" }).className).toBe("boton");
   expect(predefinidas.textContent).toBe("Pecho2 ejercicios · Press de banca y AperturasEmpezar");
   expect(within(predefinidas).getByRole("link", { name: "Pecho" }).getAttribute("href")).toBe("#/rutinas/1");
   // «Empezar» en cada tarjeta lleva directamente a entrenar esa rutina
@@ -77,4 +85,11 @@ test("crear con un nombre repetido muestra el aviso", async () => {
   fireEvent.click(within(hoja).getByRole("button", { name: "Crear" }));
   // El aviso sale dentro de la hoja, que sigue abierta para corregir el nombre
   expect((await within(hoja).findByRole("alert")).textContent).toBe("Ya tienes una rutina llamada «Mi pierna»");
+});
+
+test("sin rutinas tuyas, las predefinidas se ven desplegadas (Fase 9i)", async () => {
+  simularFetch({ status: 200, body: [PECHO] });
+  render(<RutinasPage onSesionCaducada={vi.fn()} />);
+  expect(await screen.findByRole("list", { name: "Rutinas predefinidas" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Predefinidas/ }).getAttribute("aria-expanded")).toBe("true");
 });

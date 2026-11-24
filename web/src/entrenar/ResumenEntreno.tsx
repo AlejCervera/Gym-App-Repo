@@ -109,6 +109,20 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
           ? "Hoy no has registrado series de esta rutina."
           : `${total} ${total === 1 ? "serie" : "series"} en total.`}
       </p>
+      {records.length > 0 && (
+        <section aria-label="Récords nuevos" className="records records-hero">
+          <h4>{records.length === 1 ? "Nuevo récord" : `${records.length} récords nuevos`}</h4>
+          <ul>
+            {records.map((r) => (
+              <li key={r.ejercicio_id}>
+                <span className="record-nombre">{r.ejercicio}</span>{" "}
+                <strong className="record-cifra">{pesoPorReps(r)}</strong>{" "}
+                <small>(antes {formatearKilos(r.anterior)})</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {total > 0 && (
         <dl className="cifras" aria-label="Cifras del entreno">
@@ -139,18 +153,6 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
           )}
         </p>
       )}
-      {records.length > 0 && (
-        <section aria-label="Récords nuevos" className="records">
-          <h4>Récords nuevos</h4>
-          <ul>
-            {records.map((r) => (
-              <li key={r.ejercicio_id}>
-                <strong>{r.ejercicio}</strong>: {pesoPorReps(r)} <small>(antes {formatearKilos(r.anterior)})</small>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <h4>Series de hoy</h4>
       <ul>
@@ -174,16 +176,16 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
         </button>
       )}
       {enDiario !== null && (
-        <p role="status">
-          Guardado en el diario.{" "}
+        <p role="status" className="guardado-discreto">
+          ✓ Guardado en el diario.{" "}
           <a href={enlace({ pantalla: "entrenamiento", entrenamientoId: enDiario })}>
             Ver en el diario
           </a>
         </p>
       )}
       {enDiario !== null && (
-        <div className="nota-entreno">
-          {nota && <p>«{nota}»</p>}
+        <div className="nota-entreno-bloque">
+          {nota && <p className="nota-entreno">«{nota}»</p>}
           <button type="button" className="enlace-secundario" onClick={() => setAnotando(true)}>
             {nota ? "Cambiar la nota del entreno" : "Añadir una nota del entreno"}
           </button>
@@ -221,14 +223,13 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
       )}
       {guardado && <p role="status">Guardado en la rutina «{rutina.nombre}».</p>}
       {error && <p role="alert">{error}</p>}
-      <p>
-        <small>
-          Las series ya están en el historial de cada ejercicio, las guardes o no en el diario.
-        </small>
-      </p>
       <p className="resumen-salidas">
-        <a href={enlace({ pantalla: "rutina", rutinaId: rutina.id })}>Volver a la rutina</a>
-        <a href={enlace({ pantalla: "inicio" })}>Ir al inicio</a>
+        <a className="boton" href={enlace({ pantalla: "rutina", rutinaId: rutina.id })}>
+          Volver a la rutina
+        </a>
+        <a className="boton" href={enlace({ pantalla: "inicio" })}>
+          Ir al inicio
+        </a>
       </p>
     </article>
   );

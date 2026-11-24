@@ -40,7 +40,7 @@ test("cuenta nueva: copia una rutina, la planifica toda la semana y Inicio dice 
   await expect(page.getByRole("navigation", { name: "Secciones" })).toBeVisible();
   await salir(page);
   await entrar(page, usuario);
-  await expect(page.getByText(`Hola, ${usuario}`)).toBeVisible();
+  await expect(page.locator(".saludo")).toContainText(usuario); // saludo según la hora (9i)
   await expect(pasoActual(page)).toHaveCount(0);
 });
 

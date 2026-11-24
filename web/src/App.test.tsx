@@ -38,7 +38,8 @@ test("con sesión, la primera pantalla es el inicio y la navegación lo marca", 
   );
   render(<App />);
   expect(await screen.findByRole("link", { name: "Elegir rutina" })).toBeTruthy();
-  expect(document.querySelector(".saludo")!.textContent).toBe("Hola, ana");
+  // Saludo según la hora, con el nombre (Fase 9i): «Buenas tardes, ana.», «Lunes, ana…»
+  expect(document.querySelector(".saludo")!.textContent).toMatch(/^[^,]+, ana\./);
   // La pantalla va en su contenedor (entra con fundido); las pestañas quedan fuera, fijas
   expect(document.querySelector(".pantalla .saludo")).toBeTruthy();
   expect(document.querySelector(".pantalla nav")).toBeNull();

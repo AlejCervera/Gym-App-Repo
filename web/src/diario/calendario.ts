@@ -58,7 +58,8 @@ export function estadoDia(fecha: string, hoy: string, plan: Plan, diario: Entrad
   const { rutina } = queToca(fecha, plan);
   const delDia = diario.filter((e) => e.fecha === fecha);
   if (delDia.length > 0) {
-    return rutina && delDia.some((e) => e.rutina_id === rutina.id) ? "hecho" : "otra";
+    // Entrenar cuenta siempre; «otra cosa» solo si tocaba una rutina y se hizo otra (Fase 9i)
+    return rutina === null || delDia.some((e) => e.rutina_id === rutina.id) ? "hecho" : "otra";
   }
   if (rutina === null) return "descanso";
   if (fecha < hoy) return "no-hecho";
@@ -101,4 +102,10 @@ export function racha(hoy: string, plan: Plan, diario: EntradaDiario[], maxDias 
     if (estado === "hecho" || estado === "otra") n++;
   }
   return n;
+}
+
+/** Los 7 días (lunes a domingo) de la semana de `fecha` (Fase 9i: calendario plegado). */
+export function diasDeLaSemana(fecha: string): string[] {
+  const lunes = sumarDias(fecha, -diaSemana(fecha));
+  return Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
 }

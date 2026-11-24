@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/http";
 import { obtenerRutina } from "../api/rutinas";
-import { listarSeries } from "../api/series";
+import { borrarSerie, listarSeries } from "../api/series";
 import { guardarUltimaRutina } from "../inicio/resumen";
 import { precargarHistoriales } from "../precarga";
 import { enlace, enlaceRutina } from "../navegacion";
 import type { Rutina } from "../rutinas/rutina";
-import { hoyISO, type Serie } from "../series/serie";
+import { hoyISO, pesoPorReps, type Serie } from "../series/serie";
+import { Aviso } from "../ui/Aviso";
 import { HojaInferior } from "../ui/HojaInferior";
 import { IconoCerrar, IconoEjercicios } from "../ui/iconos";
 import { desbloquearAudio, useMantenerPantalla } from "./aviso";
@@ -33,6 +34,9 @@ type Props = { rutinaId: number; paso: number | "fin"; onSesionCaducada: () => v
 export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
   const [rutina, setRutina] = useState<Rutina | null>(null);
   const [series, setSeries] = useState<Serie[]>([]);
+  // Superserie: al saltar al otro ejercicio, el aviso «Deshacer» lo muestra esta pantalla (9i)
+  const [saltada, setSaltada] = useState<{ serie: Serie; desde: number } | null>(null);
+  const cerrarSaltada = useCallback(() => setSaltada(null), []);
   const [error, setError] = useState<string | null>(null);
   // Paso en el que se abrió la lista de ejercicios: al cambiar de paso se cierra sola.
   const [listaEnPaso, setListaEnPaso] = useState<number | "fin" | null>(null);
@@ -227,7 +231,10 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
             previstas(ejercicios[j].id, ejercicios[j].series) - (hechasAhora.get(ejercicios[j].id) ?? 0);
           const siguiente = trasGuardar(ejercicios, actual, quedan);
           if (siguiente.descanso) cambiarCronometro(iniciar(leerDuracion(e.id), Date.now()));
-          if (siguiente.ir !== null) window.location.hash = ir(siguiente.ir);
+          if (siguiente.ir !== null) {
+            setSaltada({ serie: s, desde: actual });
+            window.location.hash = ir(siguiente.ir);
+          }
         }}
         onBorrada={(id) => {
           setSeries((prev) => prev.filter((s) => s.id !== id));
@@ -239,6 +246,20 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
             : { href: ir(actual + 1), texto: "Siguiente ejercicio" }
         }
       />
+      {saltada && (
+        <Aviso
+          key={saltada.serie.id}
+          mensaje={`Serie guardada: ${pesoPorReps(saltada.serie)}`}
+          onDeshacer={async () => {
+            const { serie, desde } = saltada;
+            await borrarSerie(serie.id);
+            setSeries((prev) => prev.filter((x) => x.id !== serie.id));
+            cambiarCronometro(null);
+            window.location.hash = ir(desde);
+          }}
+          onCerrar={cerrarSaltada}
+        />
+      )}
       <nav aria-label="Pasos" className="pasos">
         {actual > 0 && <a href={ir(actual - 1)}>← Anterior</a>}
         {actual < ejercicios.length - 1 && <a href={ir(actual + 1)}>Siguiente →</a>}
