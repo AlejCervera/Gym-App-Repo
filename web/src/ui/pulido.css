@@ -304,3 +304,93 @@ button.enlace-secundario {
 .guardado-discreto a::after {
   content: " ›";
 }
+
+/* --- Entrenador con IA (Fase 9i2) --------------------------------------------------------- */
+
+.comentario-entrenador {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--acento);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  background: var(--superficie);
+}
+
+.comentario-entrenador figcaption,
+.idea-entrenador h2 {
+  margin: 0 0 4px;
+  color: var(--acento);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.comentario-entrenador blockquote {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cupo-ia {
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+[role="status"].cupo-ia {
+  padding: 0;
+  background: transparent;
+}
+
+main .propuesta-ejercicios li,
+main ul.alternativas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.propuesta-ejercicios .plan {
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alternativas li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.alternativa-acciones {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.dias-propuesta {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.dias-propuesta .chip {
+  padding: 0;
+}
+
+.dias-propuesta .chip[aria-pressed="true"] {
+  background: var(--acento);
+  color: #121413;
+}
+
+.paso-sustituye {
+  margin: -4px 0 10px;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+.paso-sustituye .chip {
+  min-height: var(--toque);
+  margin-left: 4px;
+  font-size: 0.85rem;
+}

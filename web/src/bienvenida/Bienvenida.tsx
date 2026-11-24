@@ -3,6 +3,7 @@ import { guardarSemana, leerSemana } from "../api/plan";
 import { copiarRutina, listarRutinas } from "../api/rutinas";
 import { SelectorSemana } from "../diario/SelectorSemana";
 import { nombresEjercicios, resumen, separar, type Rutina } from "../rutinas/rutina";
+import { HojaCrearRutina } from "../entrenador/HojaCrearRutina";
 import { BotonFijo } from "../ui/BotonFijo";
 import { PASOS, resumenPlan } from "./pasos";
 
@@ -20,6 +21,7 @@ export function Bienvenida({ nombre, onTerminar }: Props) {
   const [copiadas, setCopiadas] = useState<number[]>([]); // ids de las predefinidas ya copiadas
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [conEntrenador, setConEntrenador] = useState(false); // IA (Fase 9i2)
 
   useEffect(() => {
     Promise.all([listarRutinas(), leerSemana()])
@@ -113,6 +115,9 @@ export function Bienvenida({ nombre, onTerminar }: Props) {
               );
             })}
           </ul>
+          <button type="button" className="enlace-secundario" onClick={() => setConEntrenador(true)}>
+            O descríbela y que te la prepare el entrenador
+          </button>
           {mias.length > 0 && (
             <p className="subtitulo">
               Ya tienes {mias.length} {mias.length === 1 ? "rutina tuya" : "rutinas tuyas"}.
@@ -160,6 +165,20 @@ export function Bienvenida({ nombre, onTerminar }: Props) {
       )}
 
       {error && <p role="alert">{error}</p>}
+      {conEntrenador && (
+        <HojaCrearRutina
+          onGuardada={(r) => {
+            // Ya trae sus días en el plan: al paso 2 con la rutina y la semana al día
+            setConEntrenador(false);
+            setRutinas((todas) => [...(todas ?? []), r]);
+            leerSemana()
+              .then((semana) => setDias(semana.map((d) => d?.id ?? null)))
+              .catch(() => {});
+            setPaso(2);
+          }}
+          onCerrar={() => setConEntrenador(false)}
+        />
+      )}
 
       <BotonFijo sinPestanas>
         {paso === 1 && (

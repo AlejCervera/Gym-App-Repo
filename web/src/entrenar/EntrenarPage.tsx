@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../api/http";
+import { deshacerSustitucion, sustituirHoy, type Alternativa } from "../api/entrenador";
 import { obtenerRutina } from "../api/rutinas";
+import { conSustituciones } from "../entrenador/logica";
+import { HojaAlternativas } from "../entrenador/HojaAlternativas";
+import { aplicarSustitucion } from "../rutinas/recomendaciones";
 import { borrarSerie, listarSeries } from "../api/series";
 import { guardarUltimaRutina } from "../inicio/resumen";
 import { precargarHistoriales } from "../precarga";
@@ -37,6 +41,7 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
   // Superserie: al saltar al otro ejercicio, el aviso «Deshacer» lo muestra esta pantalla (9i)
   const [saltada, setSaltada] = useState<{ serie: Serie; desde: number } | null>(null);
   const cerrarSaltada = useCallback(() => setSaltada(null), []);
+  const [buscandoAlternativa, setBuscandoAlternativa] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Paso en el que se abrió la lista de ejercicios: al cambiar de paso se cierra sola.
   const [listaEnPaso, setListaEnPaso] = useState<number | "fin" | null>(null);
@@ -54,7 +59,8 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
   const [ajustes, setAjustes] = useState<Record<number, number>>(() => leerAjustes(rutinaId, hoy));
 
   useEffect(() => {
-    Promise.all([obtenerRutina(rutinaId), listarSeries()])
+    // Con la fecha de hoy: trae los ejercicios cambiados solo hoy («máquina ocupada», 9i2)
+    Promise.all([obtenerRutina(rutinaId, hoy), listarSeries()])
       .then(([r, s]) => {
         setRutina(r);
         setSeries(s);
@@ -100,7 +106,9 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
     );
   }
 
-  const ejercicios = rutina.ejercicios;
+  // La rutina tal como se entrena hoy: con los ejercicios cambiados solo hoy en su sitio
+  const { rutina: deHoy, originales } = conSustituciones(rutina);
+  const ejercicios = deHoy.ejercicios;
   if (ejercicios.length === 0) {
     return (
       <section>
@@ -120,7 +128,8 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
     return (
       <section className="entreno">
         <ResumenEntreno
-          rutina={rutina}
+          rutina={deHoy}
+          sustituidos={[...originales.keys()]}
           series={series}
           hoy={hoy}
           inicio={inicio}
@@ -135,6 +144,29 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
   }
 
   const e = ejercicios[actual];
+
+  // «Máquina ocupada» (9i2): el id del ejercicio de la rutina al que corresponde el actual
+  const original = (id: number) => originales.get(id)?.id ?? id;
+  async function cambiarHoy(id: number, a: Alternativa) {
+    const lista = await sustituirHoy(rutinaId, original(id), a.ejercicio_id, hoy);
+    setRutina((r) => r && { ...r, sustituciones: lista });
+  }
+  async function cambiarEnLaRutina(id: number, a: Alternativa) {
+    const quitar = rutina!.ejercicios.find((x) => x.id === original(id))!;
+    const nueva = await aplicarSustitucion(rutina!, {
+      quitar_id: quitar.id,
+      quitar_nombre: quitar.nombre,
+      poner_id: a.ejercicio_id,
+      poner_nombre: a.nombre,
+      motivo: a.motivo,
+    });
+    setRutina({ ...nueva, sustituciones: rutina!.sustituciones?.filter((s) => s.original_id !== quitar.id) });
+  }
+  async function volverAlOriginal(id: number) {
+    const o = original(id);
+    await deshacerSustitucion(rutinaId, o, hoy);
+    setRutina((r) => r && { ...r, sustituciones: r.sustituciones?.filter((s) => s.original_id !== o) });
+  }
   const esUltimo = actual === ejercicios.length - 1;
   const otro = pareja(ejercicios, actual);
   const superserie =
@@ -211,8 +243,19 @@ export function EntrenarPage({ rutinaId, paso, onSesionCaducada }: Props) {
           onCerrar={() => setDescansoEnPaso(null)}
         />
       )}
+      {buscandoAlternativa && (
+        <HojaAlternativas
+          ejercicio={{ id: e.id, nombre: e.nombre }}
+          onSoloHoy={(a) => cambiarHoy(e.id, a)}
+          onEnLaRutina={rutina.predefinida ? undefined : (a) => cambiarEnLaRutina(e.id, a)}
+          onCerrar={() => setBuscandoAlternativa(false)}
+        />
+      )}
       <PasoEjercicio
         key={e.id}
+        onMaquinaOcupada={() => setBuscandoAlternativa(true)}
+        sustituye={originales.get(e.id)?.nombre}
+        onVolverAlOriginal={() => volverAlOriginal(e.id)}
         ejercicioId={e.id}
         hoy={hoy}
         previstas={previstas(e.id, e.series)}

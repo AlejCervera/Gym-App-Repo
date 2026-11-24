@@ -91,6 +91,11 @@ export function RecomendacionesPanel({ rutina, onRutina, onSesionCaducada }: Pro
       {recos && (
         <div>
           <p>{recos.resumen}</p>
+          {recos.cupo_restante !== undefined && (
+            <p className="cupo-ia">
+              Te quedan {recos.cupo_restante} {recos.cupo_restante === 1 ? "consulta" : "consultas"} al entrenador hoy.
+            </p>
+          )}
           {recos.objetivos.length > 0 && (
             <>
               <h4>Próxima sesión</h4>

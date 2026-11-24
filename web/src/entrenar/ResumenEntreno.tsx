@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { comentarEntreno } from "../api/entrenador";
 import { anotarEntrenamiento, guardarEntrenamiento } from "../api/entrenamientos";
 import { configurarEjercicio } from "../api/rutinas";
 import { enlace } from "../navegacion";
@@ -25,10 +26,12 @@ type Props = {
   inicio: number | null;
   ajustes: Record<number, number>;
   onRutinaGuardada: (r: Rutina) => void;
+  /** Ejercicios cambiados solo hoy (9i2): no se ofrece guardar sus series en la rutina. */
+  sustituidos?: number[];
 };
 
 /** Resumen del día y, si cambiaste las series en una rutina tuya, la opción de guardarlas. */
-export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaGuardada }: Props) {
+export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaGuardada, sustituidos }: Props) {
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +39,9 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
   const [guardandoDiario, setGuardandoDiario] = useState(false);
   const [nota, setNota] = useState<string | null>(null); // nota del entreno (Fase 9g)
   const [anotando, setAnotando] = useState(false);
+  // Comentario del entrenador (IA, Fase 9i2): se pide una vez; si no hay IA o cupo, no sale nada
+  const [comentario, setComentario] = useState<string | null>(null);
+  const comentarioPedido = useRef(false);
 
   async function guardarEnDiario() {
     setGuardandoDiario(true);
@@ -44,6 +50,13 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
       const e = await guardarEntrenamiento(rutina.id, hoy);
       setEnDiario(e.id);
       setNota(e.nota ?? null);
+      if (e.comentario) setComentario(e.comentario);
+      else if (!comentarioPedido.current) {
+        comentarioPedido.current = true;
+        comentarEntreno(e.id)
+          .then((r) => setComentario(r.comentario))
+          .catch(() => {});
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se ha podido guardar");
     } finally {
@@ -59,7 +72,9 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
     ),
   }));
   const total = filas.reduce((n, f) => n + f.deHoy.length, 0);
-  const cambios = rutina.predefinida ? [] : cambiosPendientes(rutina, ajustes);
+  const cambios = rutina.predefinida
+    ? []
+    : cambiosPendientes(rutina, ajustes).filter((c) => !sustituidos?.includes(c.id));
   const ids = rutina.ejercicios.map((e) => e.id);
   const deLaRutina = series.filter((s) => ids.includes(s.ejercicio_id));
   const records = recordsDeHoy(deLaRutina, hoy);
@@ -152,6 +167,13 @@ export function ResumenEntreno({ rutina, series, hoy, inicio, ajustes, onRutinaG
             </>
           )}
         </p>
+      )}
+
+      {comentario && (
+        <figure className="comentario-entrenador">
+          <figcaption>Tu entrenador</figcaption>
+          <blockquote>{comentario}</blockquote>
+        </figure>
       )}
 
       <h4>Series de hoy</h4>

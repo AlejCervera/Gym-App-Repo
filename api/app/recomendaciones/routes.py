@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -6,17 +7,13 @@ from fastapi.responses import JSONResponse
 
 from app import db
 from app.auth.dependencies import usuario_actual
+from app.entrenador import cupo
+from app.entrenador.ia import INVALIDA, LIMITE, NO_CONFIGURADO, SIN_CONEXION, con_cupo
 from app.perfil import repository as perfiles
 from app.recomendaciones import repository
 from app.recomendaciones.contexto import Contexto, EjercicioRutina
-from app.recomendaciones.gemini import (
-    ErrorIA,
-    Generador,
-    LimiteAlcanzado,
-    cliente_desde_entorno,
-)
+from app.recomendaciones.gemini import Generador, cliente_desde_entorno
 from app.recomendaciones.servicio import recomendar
-from app.recomendaciones.validacion import RespuestaInvalida
 from app.rutinas import repository as rutinas
 
 router = APIRouter()
@@ -24,13 +21,8 @@ Usuario = Annotated[dict, Depends(usuario_actual)]
 log = logging.getLogger(__name__)
 
 SIN_PERFIL = "Completa tu altura y tu peso en «Mi perfil» para pedir recomendaciones"
-NO_CONFIGURADO = "Las recomendaciones no están configuradas (falta GEMINI_API_KEY o GEMINI_MODEL)"
-LIMITE = (
-    "Gemini ha recibido demasiadas peticiones o se ha agotado la cuota gratuita. "
-    "Prueba de nuevo en un rato."
-)
-INVALIDA = "La IA ha dado una respuesta que no es válida. Prueba de nuevo."
-SIN_CONEXION = "No se ha podido contactar con Gemini. Prueba de nuevo."
+# Mensajes compartidos con el entrenador (app/entrenador/ia.py); aquí se reexportan
+__all__ = ["INVALIDA", "LIMITE", "NO_CONFIGURADO", "SIN_CONEXION", "SIN_PERFIL", "obtener_ia"]
 
 
 def obtener_ia() -> Generador | None:
@@ -70,13 +62,10 @@ def recomendaciones(
             catalogo=repository.catalogo(conn, usuario["id"]),
         )
     # La conexión ya está cerrada: no la tenemos ocupada mientras responde Gemini.
-    try:
-        return recomendar(contexto, ia)
-    except LimiteAlcanzado:
-        return _error(LIMITE, 429)
-    except RespuestaInvalida as e:
-        log.warning("Respuesta de Gemini rechazada: %s", e)
-        return _error(INVALIDA, 502)
-    except ErrorIA as e:
-        log.warning("Error al llamar a Gemini: %s", e)
-        return _error(SIN_CONEXION, 502)
+    # Gasta una consulta del cupo diario (Fase 9i2); si la IA falla, no cuenta.
+    resultado = con_cupo(usuario["id"], lambda: recomendar(contexto, ia))
+    if isinstance(resultado, dict):
+        with db.connect() as conn:
+            usados = cupo.usados(conn, usuario["id"], date.today())
+        resultado["cupo_restante"] = max(0, cupo.limite() - usados)
+    return resultado

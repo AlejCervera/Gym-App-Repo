@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api/http";
 import { crearRutina, listarRutinas } from "../api/rutinas";
 import { enlace, enlaceRutina, ir } from "../navegacion";
+import { HojaCrearRutina } from "../entrenador/HojaCrearRutina";
 import { HojaInferior } from "../ui/HojaInferior";
 import { IconoMas } from "../ui/iconos";
 import { VACIO } from "../textos";
@@ -42,6 +43,7 @@ function Lista({ rutinas, etiqueta, principal }: { rutinas: Rutina[]; etiqueta: 
 export function RutinasPage({ onSesionCaducada }: Props) {
   const [rutinas, setRutinas] = useState<Rutina[] | null>(null);
   const [creando, setCreando] = useState(false);
+  const [conEntrenador, setConEntrenador] = useState(false); // IA (Fase 9i2)
   const [nombre, setNombre] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -133,7 +135,23 @@ export function RutinasPage({ onSesionCaducada }: Props) {
               Crear
             </button>
           </form>
+          <button
+            type="button"
+            className="enlace-secundario"
+            onClick={() => {
+              setCreando(false);
+              setConEntrenador(true);
+            }}
+          >
+            O que te la prepare el entrenador
+          </button>
         </HojaInferior>
+      )}
+      {conEntrenador && (
+        <HojaCrearRutina
+          onGuardada={(r) => ir({ pantalla: "rutina", rutinaId: r.id })}
+          onCerrar={() => setConEntrenador(false)}
+        />
       )}
     </section>
   );

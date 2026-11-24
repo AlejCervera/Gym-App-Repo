@@ -13,6 +13,8 @@ export type Rutina = {
   nombre: string;
   predefinida: boolean;
   ejercicios: EjercicioRutina[];
+  /** Solo al pedirla con fecha: ejercicios cambiados ese día (Fase 9i2). */
+  sustituciones?: { original_id: number; nuevo_id: number; nombre: string }[];
 };
 
 export const MIN_SERIES = 1;

@@ -34,7 +34,10 @@ def crear(
         cur = conn.execute(
             "UPDATE series SET entrenamiento_id = %(e)s "
             "WHERE usuario_id = %(u)s AND fecha = %(f)s AND entrenamiento_id IS NULL "
-            "AND ejercicio_id IN (SELECT ejercicio_id FROM rutina_ejercicios WHERE rutina_id = %(r)s)",
+            "AND (ejercicio_id IN (SELECT ejercicio_id FROM rutina_ejercicios WHERE rutina_id = %(r)s) "
+            # «Máquina ocupada» (Fase 9i2): lo hecho en lugar de un ejercicio de la rutina también cuenta
+            "OR ejercicio_id IN (SELECT nuevo_id FROM sustituciones_dia "
+            "WHERE usuario_id = %(u)s AND rutina_id = %(r)s AND fecha = %(f)s))",
             {"e": entrenamiento_id, "u": usuario_id, "f": fecha, "r": rutina_id},
         )
         if existente:
@@ -71,7 +74,7 @@ def obtener(
 ) -> tuple[dict[str, Any], list[dict[str, Any]]] | None:
     """El entrenamiento y sus series, o None si no es del usuario."""
     row = conn.execute(
-        "SELECT id, fecha, rutina_id, rutina_nombre, nota FROM entrenamientos "
+        "SELECT id, fecha, rutina_id, rutina_nombre, nota, comentario FROM entrenamientos "
         "WHERE id = %s AND usuario_id = %s",
         (entrenamiento_id, usuario_id),
     ).fetchone()
@@ -86,6 +89,7 @@ def obtener(
         "rutina_id": row[2],
         "rutina_nombre": row[3],
         "nota": row[4],
+        "comentario": row[5],
     }
     return cabecera, [serie_a_dict(s) for s in series]
 

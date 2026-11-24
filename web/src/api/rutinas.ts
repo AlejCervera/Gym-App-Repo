@@ -3,7 +3,9 @@ import { enviarJson, pedir } from "./http";
 
 export const listarRutinas = () => pedir<Rutina[]>("/rutinas");
 
-export const obtenerRutina = (id: number) => pedir<Rutina>(`/rutinas/${id}`);
+/** Con `fecha` (al entrenar), trae también los ejercicios cambiados solo ese día (Fase 9i2). */
+export const obtenerRutina = (id: number, fecha?: string) =>
+  pedir<Rutina>(fecha ? `/rutinas/${id}?fecha=${fecha}` : `/rutinas/${id}`);
 
 export const crearRutina = (nombre: string) => pedir<Rutina>("/rutinas", enviarJson({ nombre }));
 

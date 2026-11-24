@@ -18,6 +18,8 @@ export type Entrenamiento = {
   rutina_nombre: string;
   /** «poco dormido» (Fase 9g). */
   nota?: string | null;
+  /** Comentario del entrenador (IA, Fase 9i2), si ya se generó. */
+  comentario?: string | null;
   ejercicios: { id: number; nombre: string; series: Serie[] }[];
 };
 

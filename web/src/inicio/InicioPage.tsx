@@ -12,6 +12,7 @@ import type { Rutina } from "../rutinas/rutina";
 import { hoyISO, pesoPorReps, type Serie } from "../series/serie";
 import { queHacerHoy, ultimoParaRepetir } from "./hoy";
 import { DIAS, diasEntre, fechaCorta, fechaLarga, leerUltimaRutina, lunesDe, semana } from "./resumen";
+import { IdeaEntrenador } from "../entrenador/IdeaEntrenador";
 import { VACIO } from "../textos";
 import { TarjetaHoy } from "./TarjetaHoy";
 
@@ -69,6 +70,12 @@ export function InicioPage({ onSesionCaducada }: Props) {
         diario={diario}
         repetir={ultimoParaRepetir(hoy, diario, rutinas)}
         manana={conPlan ? queToca(sumarDias(hoy, 1), plan).rutina : undefined}
+      />
+
+      {/* Estancado en algún ejercicio de la rutina de hoy (o la última usada): ideas del entrenador */}
+      <IdeaEntrenador
+        rutina={que.tipo === "toca" ? que.rutina : (rutinas.find((r) => r.id === leerUltimaRutina()?.id) ?? null)}
+        series={series}
       />
 
       <article className="tarjeta" aria-label="Esta semana">

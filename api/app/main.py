@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException
 from app import db
 from app.auth.routes import router as auth_router
 from app.ejercicios.routes import router as ejercicios_router
+from app.entrenador.routes import router as entrenador_router
 from app.entrenamientos.routes import router as entrenamientos_router
 from app.health import check_database
 from app.imagenes.routes import router as imagenes_router
@@ -41,6 +42,7 @@ app.include_router(series_router)
 app.include_router(perfil_router)
 app.include_router(plan_router)
 app.include_router(recomendaciones_router)
+app.include_router(entrenador_router)
 
 
 @app.exception_handler(RequestValidationError)

@@ -31,6 +31,8 @@ export type Recomendaciones = {
   anadir: SugerenciaAnadir[];
   sustituir: SugerenciaSustituir[];
   objetivos: SugerenciaObjetivo[];
+  /** Consultas al entrenador que quedan hoy (Fase 9i2). */
+  cupo_restante?: number;
 };
 
 export const pedirRecomendaciones = (rutinaId: number) =>

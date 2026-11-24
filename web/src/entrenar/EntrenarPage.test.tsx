@@ -31,6 +31,8 @@ const serie = (id: number, fecha: string, ejercicio_id: number, peso_kg: number,
 const BANCA_ANTES = [serie(2, ANTES, 10, 80, 6), serie(1, ANTES, 10, 80, 8)];
 /** Respuesta al guardado automático en el diario al llegar al resumen. */
 const GUARDADO = { status: 201, body: { id: 40, fecha: HOY, rutina_id: 7, rutina_nombre: "Pecho", ejercicios: [] } };
+/** Tras guardar en el diario se pide el comentario del entrenador (Fase 9i2): aquí, sin IA. */
+const SIN_IA = { status: 503, body: { error: "Las recomendaciones no están configuradas" } };
 const historial = (id: number, nombre: string, series: unknown[]) => ({
   status: 200,
   body: { ejercicio: { id, nombre, propio: false, imagen: null }, series },
@@ -307,7 +309,7 @@ test("resumen: sin la cabecera del entreno (ni reloj ni lista), con vuelta a la 
 test("resumen: si cambiaste las series de una rutina tuya, ofrece guardarlas", async () => {
   sessionStorage.setItem(`gymlog-entreno-7-${HOY}`, JSON.stringify({ 10: 4 }));
   const actualizada = { ...RUTINA, ejercicios: [ej(10, "Press de banca", 4), RUTINA.ejercicios[1]] };
-  const fetch = pintar("fin", RUTINA, [serie(3, HOY, 11, 12, 12)], GUARDADO, { status: 200, body: actualizada });
+  const fetch = pintar("fin", RUTINA, [serie(3, HOY, 11, 12, 12)], GUARDADO, SIN_IA, { status: 200, body: actualizada });
 
   const resumen = await screen.findByRole("article", { name: "Resumen del entrenamiento" });
   expect(resumen.textContent).toContain("1 serie en total.");
@@ -320,14 +322,14 @@ test("resumen: si cambiaste las series de una rutina tuya, ofrece guardarlas", a
 
   fireEvent.click(within(cambios).getByRole("button", { name: "Guardar en la rutina" }));
   expect((await within(resumen).findByText("Guardado en la rutina «Pecho».")).getAttribute("role")).toBe("status");
-  const [url, init] = fetch.mock.calls[3];
+  const [url, init] = fetch.mock.calls[4]; // [3] es el comentario del entrenador
   expect(url).toBe("/api/rutinas/7/ejercicios/10");
   expect(JSON.parse(init.body)).toEqual({ series: 4 });
   expect(within(resumen).queryByRole("complementary")).toBeNull();
 });
 
 test("resumen: el entreno se guarda solo en el diario al terminar", async () => {
-  const fetch = pintar("fin", RUTINA, [serie(3, HOY, 11, 12, 12)], GUARDADO);
+  const fetch = pintar("fin", RUTINA, [serie(3, HOY, 11, 12, 12)], GUARDADO, SIN_IA);
   const resumen = await screen.findByRole("article", { name: "Resumen del entrenamiento" });
 
   const estado = await within(resumen).findByRole("status");
@@ -337,7 +339,9 @@ test("resumen: el entreno se guarda solo en el diario al terminar", async () => 
   const [url, init] = fetch.mock.calls[2];
   expect(url).toBe("/api/entrenamientos");
   expect(JSON.parse(init.body)).toEqual({ rutina_id: 7, fecha: HOY });
-  expect(fetch).toHaveBeenCalledTimes(3); // una sola vez
+  // una sola vez (más la petición del comentario del entrenador, que sin IA no muestra nada)
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
+  expect(fetch.mock.calls[3][0]).toBe("/api/entrenamientos/40/comentario");
 });
 
 test("resumen: si el guardado automático falla, avisa y deja reintentar", async () => {
@@ -347,12 +351,13 @@ test("resumen: si el guardado automático falla, avisa y deja reintentar", async
     [serie(3, HOY, 11, 12, 12)],
     { status: 500, body: { error: "Error del servidor" } },
     GUARDADO,
+    SIN_IA,
   );
   const resumen = await screen.findByRole("article", { name: "Resumen del entrenamiento" });
   expect((await within(resumen).findByRole("alert")).textContent).toBe("Error del servidor");
   fireEvent.click(within(resumen).getByRole("button", { name: "Guardar en el diario" }));
   expect((await within(resumen).findByRole("status")).textContent).toContain("Guardado en el diario.");
-  expect(fetch).toHaveBeenCalledTimes(4);
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(5)); // + el comentario del entrenador
 });
 
 test("resumen sin series de hoy: ni cifras ni guardar en el diario", async () => {
@@ -376,7 +381,7 @@ test("rutina sin ejercicios: aviso", async () => {
 
 test("resumen: tras guardarse en el diario, se puede añadir una nota del entreno (Fase 9g)", async () => {
   const anotado = { ...GUARDADO.body, nota: "poco dormido" };
-  const fetch = pintar("fin", RUTINA, [serie(3, HOY, 11, 12, 12)], GUARDADO, { status: 200, body: anotado });
+  const fetch = pintar("fin", RUTINA, [serie(3, HOY, 11, 12, 12)], GUARDADO, SIN_IA, { status: 200, body: anotado });
   const resumen = await screen.findByRole("article", { name: "Resumen del entrenamiento" });
   fireEvent.click(await within(resumen).findByRole("button", { name: "Añadir una nota del entreno" }));
   const hoja = screen.getByRole("dialog", { name: "Nota del entreno" });
@@ -385,6 +390,17 @@ test("resumen: tras guardarse en el diario, se puede añadir una nota del entren
 
   expect(await within(resumen).findByText("«poco dormido»")).toBeTruthy();
   expect(within(resumen).getByRole("button", { name: "Cambiar la nota del entreno" })).toBeTruthy();
-  const [url, init] = fetch.mock.calls[3];
+  const [url, init] = fetch.mock.calls[4];
   expect([url, init.method, JSON.parse(init.body)]).toEqual(["/api/entrenamientos/40/nota", "PUT", { nota: "poco dormido" }]);
+});
+
+test("resumen: el comentario del entrenador sale tras guardarse en el diario (Fase 9i2)", async () => {
+  const fetch = pintar("fin", RUTINA, [serie(3, HOY, 11, 12, 12)], GUARDADO, {
+    status: 200,
+    body: { comentario: "Primera vez con aperturas: buen comienzo." },
+  });
+  const resumen = await screen.findByRole("article", { name: "Resumen del entrenamiento" });
+  const comentario = await within(resumen).findByText("Primera vez con aperturas: buen comienzo.");
+  expect(comentario.closest("figure")!.textContent).toContain("Tu entrenador");
+  expect(fetch.mock.calls[3][1].method).toBe("POST");
 });

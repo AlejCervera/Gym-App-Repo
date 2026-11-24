@@ -38,6 +38,11 @@ type Props = {
   siguiente: { href: string; texto: string };
   /** Si va en superserie (Fase 9g): con qué ejercicio y si es el 1.º o el 2.º. */
   superserie?: { con: string; posicion: 1 | 2 } | null;
+  /** «Máquina ocupada» (9i2): abre las alternativas del entrenador. */
+  onMaquinaOcupada?: () => void;
+  /** Si hoy este ejercicio sustituye a otro de la rutina: su nombre. */
+  sustituye?: string;
+  onVolverAlOriginal?: () => void;
 };
 
 const KILOS = { paso: PASO_KG, min: 0, max: 999 };
@@ -149,6 +154,14 @@ export function PasoEjercicio(props: Props) {
         </div>
       </div>
 
+      {props.sustituye && (
+        <p className="paso-sustituye">
+          Hoy en lugar de <strong>{props.sustituye}</strong>{" "}
+          <button type="button" className="chip" onClick={props.onVolverAlOriginal}>
+            Volver a {props.sustituye}
+          </button>
+        </p>
+      )}
       {props.superserie && (
         <p className="paso-superserie">
           <span className="pildora">Superserie {props.superserie.posicion} de 2</span> con{" "}
@@ -237,6 +250,11 @@ export function PasoEjercicio(props: Props) {
         <a className="chip" href={enlaceHistorial(ejercicio.id)}>
           Ver historial
         </a>
+        {!estado.completado && hechas.length === 0 && props.onMaquinaOcupada && !props.sustituye && (
+          <button type="button" className="chip" onClick={props.onMaquinaOcupada}>
+            Máquina ocupada
+          </button>
+        )}
       </div>
 
       <p className="paso-referencia">

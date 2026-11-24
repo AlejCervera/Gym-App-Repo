@@ -7,6 +7,8 @@ from app import db
 from app.auth.dependencies import usuario_actual
 from app.ejercicios import repository as ejercicios
 from app.ejercicios.nombres import normalizar
+from app.entrenador.repository import sustituciones
+from app.plan.logica import PlanInvalido, leer_fecha
 from app.rutinas import repository
 from app.rutinas.logica import (
     Plan,
@@ -53,10 +55,19 @@ def listar_rutinas(usuario: Usuario):
 
 
 @router.get("/{rutina_id}")
-def ver_rutina(rutina_id: int, usuario: Usuario):
+def ver_rutina(rutina_id: int, usuario: Usuario, fecha: str = ""):
+    """Con `fecha` (Fase 9i2), trae también los ejercicios cambiados solo ese día."""
     with db.connect() as conn:
         rutina = repository.obtener(conn, usuario["id"], rutina_id)
-    return rutina or _error(NO_EXISTE, 404)
+        if rutina is None:
+            return _error(NO_EXISTE, 404)
+        if fecha:
+            try:
+                dia = leer_fecha(fecha)
+            except PlanInvalido as e:
+                return _error(str(e), 400)
+            rutina["sustituciones"] = sustituciones(conn, usuario["id"], rutina_id, dia)
+    return rutina
 
 
 @router.post("", status_code=201)

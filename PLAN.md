@@ -426,6 +426,27 @@ Resultado: la versión optimizada es 1 JS (~94 KB comprimido) y 1 CSS frente a ~
 
 **Hecho cuando:** las pantallas se ven como en las capturas «después», con todas las pruebas en verde.
 
+## Fase 9i2 · Entrenador con IA
+
+**Objetivo:** que la IA (Gemini) ayude donde hace falta, sin anunciarse: crear rutinas, comentar cada entreno, cambiar un ejercicio si la máquina está ocupada y avisar cuando estás estancado. Nada se aplica sin confirmación; solo ejercicios del catálogo (comprobado en el servidor); si la IA falla o no hay cupo, la app funciona igual.
+
+**Tareas:**
+- [x] Cupo diario compartido por persona (`IA_CUPO_DIARIO`, 5 por defecto) para todas las llamadas a la IA, incluidas las recomendaciones de siempre: `GET /ia/cupo` («Te quedan N hoy»); si la llamada falla, no gasta cupo. Tabla `ia_usos` (migración 012).
+- [x] Crear una rutina describiéndola («3 días, 45 minutos, sin máquinas, más pierna»): `POST /entrenador/rutina` devuelve una propuesta (nombre, ejercicios del catálogo con series y repeticiones, días de la semana) que se revisa y se guarda con `POST /rutinas/desde-propuesta` (crea la rutina y pone esos días en el plan). En «Nueva rutina» y en la bienvenida. La descripción va al prompt como dato, delimitada (contra inyección de instrucciones), y con límite de longitud.
+- [x] Comentario del entrenador al acabar: `POST /entrenamientos/{id}/comentario` genera 1-2 frases con el entreno, la sesión anterior de cada ejercicio y los récords; se guarda (`entrenamientos.comentario`) y no vuelve a gastar cupo. Sale solo en el resumen; si no hay IA o cupo, no sale nada.
+- [x] «Máquina ocupada»: `POST /entrenador/alternativas` da 2-3 ejercicios del catálogo para lo mismo. Al elegir uno: «Solo hoy» (sustitución del día, tabla `sustituciones_dia`; sus series cuentan para el entreno del diario) o «Cambiar en la rutina».
+- [x] Aviso de estancamiento sin gastar cupo (lógica pura en la web): si llevas 3 sesiones sin mejorar peso ni repeticiones en un ejercicio, la rutina dice «Tu entrenador tiene una idea» y abre «¿Cómo progreso?».
+- [x] Prompts nuevos en `prompts/` (`crear_rutina.md`, `alternativas.md`, `comentar_entreno.md`) y `python -m app.entrenador.probar` para probarlos a mano con la IA real (incluye un intento de inyección de instrucciones).
+
+**Pruebas:**
+- API con IA falsa (nunca se llama a Gemini): cupo (gasta, se agota con 429 propio, se devuelve si falla, por persona y por día, también en las recomendaciones), cada respuesta validada (ejercicios inventados, valores fuera de rango, JSON roto → 502), propuesta guardada con su plan, comentario guardado y reutilizado, sustitución del día incluida en el entreno del diario, solo datos propios.
+- Web: lógica de estancamiento; hojas de crear con IA, máquina ocupada y comentario; cupo visible y a 0.
+- E2E: con la IA simulada en el navegador, crear una rutina descrita y guardarla, ver el comentario en el resumen, cambiar un ejercicio solo hoy y que su serie salga en el diario.
+
+Detalles: la rutina pedida con fecha (`GET /rutinas/{id}?fecha=`) trae las sustituciones del día; las recomendaciones devuelven `cupo_restante`; las llamadas que gastan cupo se protegen contra la doble ejecución de efectos de React; el aviso de estancamiento sale en Inicio y abre «¿Cómo progreso?» en esa rutina.
+
+**Hecho cuando:** las cinco cosas funcionan en el iPhone con la IA real y todas las pruebas pasan en verde.
+
 ## Fase 9h · Peso corporal y exportar datos
 
 **Objetivo:** seguir el peso corporal y poder llevarte tus datos.
@@ -465,7 +486,7 @@ Resultado: la versión optimizada es 1 JS (~94 KB comprimido) y 1 CSS frente a ~
 **Objetivo:** que la app esté lista para publicarse sin tocar todavía la nube.
 
 **Tareas:**
-- [ ] Límite de 5 recomendaciones al día por usuario; en la rutina, «Te quedan N hoy» y aviso al llegar a 0 (se mantiene el aviso del 429 de Gemini).
+- [x] ~~Límite de 5 recomendaciones al día~~: adelantado a la fase 9i2 (cupo compartido de la IA).
 - [ ] Limitar intentos de login y de código de invitación.
 - [ ] La API bajo `/api` y FastAPI sirviendo el frontend compilado: un solo servicio y un solo contenedor.
 - [ ] Dockerfile de producción en dos etapas (Node compila la web, Python la sirve), usuario sin root, `/docs` desactivado. Las migraciones siguen al arrancar (una sola instancia).

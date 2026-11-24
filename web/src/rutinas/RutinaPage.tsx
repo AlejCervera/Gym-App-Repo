@@ -18,6 +18,7 @@ import { BotonFijo } from "../ui/BotonFijo";
 import { HojaInferior } from "../ui/HojaInferior";
 import { IconoEntrenar, IconoMas, IconoOpciones } from "../ui/iconos";
 import { EjercicioRutinaFila } from "./EjercicioRutinaFila";
+import { CLAVE_ABRIR_CONSEJOS } from "../entrenador/IdeaEntrenador";
 import { RecomendacionesPanel } from "./RecomendacionesPanel";
 import { mover, puedeUnir, resumen, type EjercicioRutina, type Rutina } from "./rutina";
 
@@ -42,6 +43,15 @@ export function RutinaPage({ rutinaId, onSesionCaducada }: Props) {
         setRutina(r);
         // Una rutina vacía se abre ya editando, y sigue así al añadirle ejercicios
         setEditando((e) => e ?? r.ejercicios.length === 0);
+        // Desde «Tu entrenador tiene una idea» (Inicio): abrir directamente «¿Cómo progreso?»
+        try {
+          if (sessionStorage.getItem(CLAVE_ABRIR_CONSEJOS) === String(r.id)) {
+            sessionStorage.removeItem(CLAVE_ABRIR_CONSEJOS);
+            setModo("consejos");
+          }
+        } catch {
+          // sin almacenamiento: se abre la rutina sin más
+        }
       })
       .catch((e: Error) => {
         if (e instanceof ApiError && e.status === 401) onSesionCaducada();
