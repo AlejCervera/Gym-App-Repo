@@ -320,6 +320,9 @@ test("resumen: si cambiaste las series de una rutina tuya, ofrece guardarlas", a
   const cambios = within(resumen).getByRole("complementary", { name: "Cambios en la rutina" });
   expect(cambios.textContent).toContain("Press de banca: 2 → 4 series");
 
+  // El resumen guarda en el diario y pide el comentario por su cuenta: hay que esperar a esas
+  // peticiones para que no consuman la respuesta simulada del botón.
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
   fireEvent.click(within(cambios).getByRole("button", { name: "Guardar en la rutina" }));
   expect((await within(resumen).findByText("Guardado en la rutina «Pecho».")).getAttribute("role")).toBe("status");
   const [url, init] = fetch.mock.calls[4]; // [3] es el comentario del entrenador

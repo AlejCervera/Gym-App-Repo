@@ -1,0 +1,45 @@
+Copyright (c) 2026 AlejCervera. Todos los derechos reservados.
+
+Este repositorio es público solo para que pueda consultarse. NO es software
+libre ni de código abierto.
+
+PERMITIDO
+  - Ver y leer el código y la documentación para consulta personal o
+    evaluación (por ejemplo, académica o profesional).
+
+NO PERMITIDO sin autorización previa y por escrito del titular
+  - Copiar, reproducir o descargar el código para usarlo, en todo o en parte.
+  - Ejecutar, desplegar u ofrecer la aplicación o una versión derivada.
+  - Modificarlo, adaptarlo, traducirlo o crear obras derivadas.
+  - Distribuirlo, publicarlo, sublicenciarlo o venderlo.
+  - Incorporarlo a otros proyectos, trabajos o entregas.
+  - Usarlo como datos de entrenamiento de modelos de inteligencia artificial.
+
+GITHUB
+  Al estar alojado en un repositorio público, los Términos de Servicio de
+  GitHub permiten a otros usuarios verlo y hacer "fork" dentro de GitHub. Eso
+  no concede ningún otro derecho de los descritos como no permitidos.
+
+MATERIAL DE TERCEROS
+  Esta licencia no se aplica al material de terceros, que conserva la suya:
+  - Los datos e imágenes de ejercicios de wger (https://wger.de), con licencia
+    por elemento, en su mayoría CC BY-SA.
+  - La tipografía Archivo, bajo SIL Open Font License
+    (web/public/fuentes/OFL.txt).
+  - Las dependencias de software, cada una bajo su propia licencia.
+
+SIN GARANTÍA
+  El software se ofrece "tal cual", sin garantías de ningún tipo. El titular no
+  responde de daños derivados de él o de su uso.
+
+------------------------------------------------------------------------------
+
+Copyright (c) 2026 AlejCervera. All rights reserved.
+
+This repository is public for viewing only. It is NOT open source. You may read
+the code and documentation for personal reference or evaluation. You may not
+copy, run, deploy, modify, distribute, sublicense, sell, reuse it in other
+work, or use it to train AI models without prior written permission. GitHub's
+Terms of Service allow viewing and forking within GitHub; no other rights are
+granted. Third-party material keeps its own license. Provided "as is", without
+warranty of any kind.

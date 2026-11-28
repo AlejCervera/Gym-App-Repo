@@ -5,7 +5,8 @@ Neon), y cada petición abría dos. Ahora se reutilizan unas pocas conexiones ab
 `with connect() as conn:` se usa igual que antes: al salir confirma, y si hay error deshace.
 """
 
-from contextlib import AbstractContextManager
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager
 from threading import Lock
 
 import psycopg
@@ -45,6 +46,17 @@ def _pool() -> ConnectionPool:
 
 def connect() -> AbstractContextManager[psycopg.Connection]:
     return _pool().connection()
+
+
+@contextmanager
+def conexion_de_script() -> Iterator[psycopg.Connection]:
+    """Como connect(), para los scripts que se lanzan a mano: al acabar cierra el pool (si no,
+    Python avisa al salir de que no puede parar sus hilos)."""
+    try:
+        with connect() as conn:
+            yield conn
+    finally:
+        cerrar()
 
 
 def cerrar() -> None:

@@ -49,7 +49,7 @@ def importar(
 
 
 def main() -> None:
-    with db.connect() as conn:
+    with db.conexion_de_script() as conn:
         migrate(conn)
         cuenta = importar(conn, paginas(URL_INICIAL))
     print(f"Imágenes guardadas: {cuenta['guardadas']}. Fallidas: {cuenta['fallidas']}.")

@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     resultados = leer_archivo(args.archivo) if args.archivo else paginas()
-    with db.connect() as conn:
+    with db.conexion_de_script() as conn:
         migrate(conn)
         leidos, nuevos = importar(conn, resultados)
         rutinas = predefinidas.sembrar(conn)

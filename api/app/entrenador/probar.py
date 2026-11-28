@@ -32,7 +32,7 @@ def main() -> int:
     if ia is None:
         print("Falta GEMINI_API_KEY o GEMINI_MODEL en el entorno.")
         return 2
-    with db.connect() as conn:
+    with db.conexion_de_script() as conn:
         catalogo = tuple(
             conn.execute("SELECT id, nombre FROM ejercicios WHERE usuario_id IS NULL ORDER BY nombre").fetchall()
         )
